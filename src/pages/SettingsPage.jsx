@@ -82,7 +82,7 @@ export default function SettingsPage() {
                 <Section title="اطلاعات فروشگاه" text="هر کدام را پر کنید، پایین صفحهٔ PDF چاپ می‌شود.">
                     <div className="flex gap-4">
                         <Input className="flex-1 min-w-0" id="phone" type="tel" ltr label="تلفن" value={form.phone} onChange={set("phone")} />
-                        <Input className="flex-1 min-w-0" id="website" ltr label="سایت یا اینستاگرام" value={form.website} onChange={set("website")} />
+                        <Input className="flex-1 min-w-0" id="website" latin label="سایت یا اینستاگرام" value={form.website} onChange={set("website")} />
                     </div>
                     <Input id="address" label="آدرس" value={form.address} onChange={set("address")} />
                 </Section>

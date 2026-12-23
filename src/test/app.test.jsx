@@ -36,7 +36,7 @@ async function createInvoice(customer, products) {
     const view = open();
     await userEvent.type(screen.getByLabelText("نام و نام خانوادگی مشتری"), customer);
     for (const [index, product] of products.entries()) {
-        if (index) await click("+ افزودن");
+        if (index) await click("افزودن محصول");
         await fillProduct(index, ...product);
     }
     await click("ساخت PDF");
@@ -93,7 +93,7 @@ it("the keyboard's next key moves on instead of submitting", async () => {
 
 it("starts typing in a product as soon as it is added", async () => {
     open();
-    await click("+ افزودن");
+    await click("افزودن محصول");
     expect(within(cards()[1]).getByLabelText("نام محصول")).toHaveFocus();
 });
 

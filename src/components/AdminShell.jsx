@@ -13,7 +13,7 @@ const Brand = () => (
 const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /**
- * Frame of every admin page. It is laid out like the printed invoice: a green
+ * Frame of every page. It is laid out like the printed invoice: a green
  * block with one round corner over a sage column on the right.
  *
  * `figure` is the page's one important number, shown in the green block.

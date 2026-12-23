@@ -1,4 +1,4 @@
-import { faAngleDown, faEye, faShareNodes } from "@fortawesome/free-solid-svg-icons";
+import { faAngleDown, faEye, faPlus, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -18,12 +18,14 @@ import { canPreview, canShare, createPdf, downloadFile, shareFile, warmUp } from
 import { clearDraft, getState, readDraft, saveInvoice, useStore, writeDraft } from "../store";
 import { showToast, trySave } from "../toast";
 import Input, { DecimalInput, MoneyInput, Select, TextArea } from "./Input";
+import { quietButton, solidButton } from "./admin";
+import AdminShell from "./AdminShell";
 import DatePicker from "./DatePicker";
 import ProductCard from "./ProductCard";
 
 const hasMoreInfo = (f) =>
     Boolean(
-        f.phone || f.address || f.discount || f.taxPercent || f.shipping || f.notes || f.status !== "pending"
+        f.phone || f.address || f.discount || f.taxPercent || f.shipping || f.notes || f.status !== "pending",
     );
 
 const SummaryLine = ({ label, value }) => (
@@ -92,15 +94,14 @@ export default function InvoiceForm({ invoice, onNew }) {
         if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.nativeEvent.isComposing) return;
         e.preventDefault();
         const fields = [...formRef.current.querySelectorAll("input, select, textarea")].filter(
-            (field) => field.offsetParent !== null
+            (field) => field.offsetParent !== null,
         );
         const next = fields[fields.indexOf(e.target) + 1];
         if (next) next.focus();
         else e.target.blur();
     }
 
-    const removeItem = (id) =>
-        update((f) => ({ items: f.items.filter((i) => i.id !== id) }));
+    const removeItem = (id) => update((f) => ({ items: f.items.filter((i) => i.id !== id) }));
 
     const moveItem = (index, step) =>
         update((f) => {
@@ -184,14 +185,54 @@ export default function InvoiceForm({ invoice, onNew }) {
         });
     }
 
-    const mainButton = "rounded-md inline-block w-fit bg-primary px-5 py-2.5 text-sm font-semibold text-white ";
-    const iconButton = "w-11 h-11 text-primary text-lg leading-none";
+    const breakdown = totals.total > 0 && (
+        <div className="flex flex-col gap-2 text-sm text-moss">
+            <SummaryLine label="جمع محصولات" value={formatToman(totals.subtotal)} />
+            {totals.discount > 0 && <SummaryLine label="تخفیف" value={`${formatToman(totals.discount)} −`} />}
+            {totals.tax > 0 && <SummaryLine label="مالیات" value={formatToman(totals.tax)} />}
+            {totals.shipping > 0 && <SummaryLine label="هزینه حمل" value={formatToman(totals.shipping)} />}
+            <p className="border-t border-primary/40 pt-2 text-ink leading-relaxed">
+                {numberToWords(totals.total)} تومان
+            </p>
+        </div>
+    );
+    const wideButton = solidButton + " !px-5 whitespace-nowrap lg:flex-1";
+    const iconButton = quietButton + " !px-0 w-11 shrink-0 lg:bg-white";
+    const textButton = "font-bold underline underline-offset-4 relative after:absolute after:-inset-3";
 
     return (
-        <div className="container max-w-xl mt-16">
+        <AdminShell
+            title={invoice ? "ویرایش فاکتور" : "صدور پیش‌فاکتور"}
+            figure={
+                <p className="text-sm flex flex-wrap gap-x-4 gap-y-2">
+                    {restored ? (
+                        <>
+                            پیش‌نویس قبلی شما بازیابی شد
+                            <button type="button" className={textButton} onClick={discardDraft}>
+                                {invoice ? "لغو تغییرات" : "شروع از نو"}
+                            </button>
+                        </>
+                    ) : saved ? (
+                        <>
+                            <span>
+                                شماره <bdi dir="ltr">{toPersianDigits(saved.number)}</bdi>{" "}
+                                {dirty ? "تغییر ذخیره‌نشده دارد" : "ذخیره شده است"}
+                            </span>
+                            {!dirty && (
+                                <button type="button" className={textButton} onClick={onNew}>
+                                    فاکتور جدید
+                                </button>
+                            )}
+                        </>
+                    ) : (
+                        "مشتری و محصولات را وارد کنید و PDF بگیرید"
+                    )}
+                </p>
+            }
+        >
             <form
                 ref={formRef}
-                className="py-6"
+                className="pb-32 lg:pb-0 lg:grid lg:grid-cols-[1fr_19rem] lg:gap-10 lg:items-start"
                 noValidate
                 onKeyDown={goToNextField}
                 onSubmit={(e) => {
@@ -199,251 +240,237 @@ export default function InvoiceForm({ invoice, onNew }) {
                     if (!building && !file) buildPdf();
                 }}
             >
-                <div className="flex gap-4 mb-6">
-                    <div className="flex-1 min-w-0">
-                        <Input
-                            value={form.number}
-                            autoComplete="off"
-                            id="invoice_number"
-                            label="شماره صورتحساب"
-                            placeholder="1-2-3"
-                            ltr
-                            onChange={(e) => update({ number: toEnglishDigits(e.target.value) })}
-                            error={errors.number}
-                        />
-                        {errors.number && (
-                            <button
-                                type="button"
-                                className="text-primary text-xs font-bold mt-2"
-                                onClick={() =>
-                                    update({
-                                        number: nextInvoiceNumber(invoices, form.date, settings.firstNumber),
-                                    })
-                                }
-                            >
-                                استفاده از شماره بعدی
-                            </button>
-                        )}
-                    </div>
-                    <Input
-                        value={form.date}
-                        autoComplete="off"
-                        // Number pads have no slash, so on touch screens a calendar opens.
-                        readOnly={touch}
-                        onClick={touch ? () => setPickingDate(true) : undefined}
-                        id="date"
-                        className="flex-1 min-w-0"
-                        label="تاریخ"
-                        placeholder={today}
-                        ltr
-                        onChange={(e) => update({ date: toEnglishDigits(e.target.value) })}
-                        error={errors.date}
-                    />
-                </div>
-                <div className="flex gap-4 mb-6">
-                    <Input
-                        id="name"
-                        className="flex-[3] min-w-0"
-                        value={form.name}
-                        label="نام و نام خانوادگی مشتری"
-                        placeholder="علی نادری"
-                        list="customer-names"
-                        autoComplete="off"
-                        onChange={(e) => changeName(e.target.value)}
-                        error={errors.name}
-                    />
-                    <Select
-                        id="gender"
-                        className="flex-[2] min-w-0"
-                        label="جنسیت"
-                        value={form.gender}
-                        onChange={field("gender")}
-                        options={GENDERS.map((g) => [g, g])}
-                    />
-                </div>
-                <datalist id="customer-names">
-                    {[...new Set(customers.map((c) => c.name))].map((name) => (
-                        <option key={name} value={name} />
-                    ))}
-                </datalist>
-                <datalist id="product-names">
-                    {[...new Set(products.map((p) => p.productName))].map((name) => (
-                        <option key={name} value={name} />
-                    ))}
-                </datalist>
-
-                <div className="border rounded-xl px-3 flex flex-col mt-10">
-                    <span className="w-fit px-2 tracking-wide text-gray-700 font-bold mb-2 bg-white -mt-3">
-                        اطلاعات محصولات
-                    </span>
-                    <div className="flex flex-col gap-3">
-                        {form.items.map((item, index) => (
-                            <ProductCard
-                                key={item.id}
-                                item={item}
-                                index={index}
-                                count={form.items.length}
-                                catalog={products}
-                                errors={errors}
-                                onChange={(changes) => updateItem(item.id, changes)}
-                                onRemove={() => removeItem(item.id)}
-                                onMove={(step) => moveItem(index, step)}
+                <div className="min-w-0">
+                    <div className="flex gap-4 mb-5">
+                        <div className="flex-1 min-w-0">
+                            <Input
+                                value={form.number}
+                                autoComplete="off"
+                                id="invoice_number"
+                                label="شماره صورتحساب"
+                                placeholder="1-2-3"
+                                ltr
+                                onChange={(e) => update({ number: toEnglishDigits(e.target.value) })}
+                                error={errors.number}
                             />
-                        ))}
+                            {errors.number && (
+                                <button
+                                    type="button"
+                                    className="text-primary text-xs font-bold mt-2"
+                                    onClick={() =>
+                                        update({
+                                            number: nextInvoiceNumber(
+                                                invoices,
+                                                form.date,
+                                                settings.firstNumber,
+                                            ),
+                                        })
+                                    }
+                                >
+                                    استفاده از شماره بعدی
+                                </button>
+                            )}
+                        </div>
+                        <Input
+                            value={form.date}
+                            autoComplete="off"
+                            // Number pads have no slash, so on touch screens a calendar opens.
+                            readOnly={touch}
+                            onClick={touch ? () => setPickingDate(true) : undefined}
+                            id="date"
+                            className="flex-1 min-w-0"
+                            label="تاریخ"
+                            placeholder={today}
+                            ltr
+                            onChange={(e) => update({ date: toEnglishDigits(e.target.value) })}
+                            error={errors.date}
+                        />
                     </div>
+                    <div className="flex gap-4">
+                        <Input
+                            id="name"
+                            className="flex-[3] min-w-0"
+                            value={form.name}
+                            label="نام و نام خانوادگی مشتری"
+                            placeholder="علی نادری"
+                            list="customer-names"
+                            autoComplete="off"
+                            onChange={(e) => changeName(e.target.value)}
+                            error={errors.name}
+                        />
+                        <Select
+                            id="gender"
+                            className="flex-[2] min-w-0"
+                            label="جنسیت"
+                            value={form.gender}
+                            onChange={field("gender")}
+                            options={GENDERS.map((g) => [g, g])}
+                        />
+                    </div>
+                    <datalist id="customer-names">
+                        {[...new Set(customers.map((c) => c.name))].map((name) => (
+                            <option key={name} value={name} />
+                        ))}
+                    </datalist>
+                    <datalist id="product-names">
+                        {[...new Set(products.map((p) => p.productName))].map((name) => (
+                            <option key={name} value={name} />
+                        ))}
+                    </datalist>
+
+                    <section className="mt-10">
+                        <h2 className="font-dana font-extrabold text-lg mb-3">محصولات</h2>
+                        <div className="flex flex-col gap-3">
+                            {form.items.map((item, index) => (
+                                <ProductCard
+                                    key={item.id}
+                                    item={item}
+                                    index={index}
+                                    count={form.items.length}
+                                    catalog={products}
+                                    errors={errors}
+                                    onChange={(changes) => updateItem(item.id, changes)}
+                                    onRemove={() => removeItem(item.id)}
+                                    onMove={(step) => moveItem(index, step)}
+                                />
+                            ))}
+                        </div>
+                        <button type="button" className={quietButton + " w-full mt-3"} onClick={addItem}>
+                            <FontAwesomeIcon icon={faPlus} />
+                            افزودن محصول
+                        </button>
+                    </section>
+
                     <button
                         type="button"
-                        className="relative after:absolute after:-inset-2 -mb-4 mt-3 rounded-md inline-block w-fit bg-white text-primary border border-primary px-4 py-2 text-xs"
-                        onClick={addItem}
+                        aria-expanded={showMore}
+                        aria-controls="more-info"
+                        className="w-full flex items-center justify-between gap-3 mt-10 py-2 text-right font-dana font-extrabold text-lg border-b-2 border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                        onClick={() => setShowMore(!showMore)}
                     >
-                        + افزودن
+                        تخفیف، مالیات، حمل و اطلاعات بیشتر
+                        <FontAwesomeIcon
+                            icon={faAngleDown}
+                            className={
+                                "text-base text-primary transition-transform duration-300 " +
+                                (showMore ? "rotate-180" : "")
+                            }
+                        />
                     </button>
-                </div>
-
-                <button
-                    type="button"
-                    aria-expanded={showMore}
-                    aria-controls="more-info"
-                    className="relative after:absolute after:-inset-3 flex items-center gap-2 mt-10 text-primary text-sm font-bold"
-                    onClick={() => setShowMore(!showMore)}
-                >
-                    <FontAwesomeIcon
-                        icon={faAngleDown}
-                        className={"transition-transform duration-300 " + (showMore ? "rotate-180" : "")}
-                    />
-                    تخفیف، مالیات، حمل و اطلاعات بیشتر
-                </button>
-                <AnimateHeight id="more-info" height={showMore ? "auto" : 0} className="mb-32">
-                    <div className="flex flex-col gap-4 pt-4">
-                        <div className="flex gap-4">
-                            {form.discountType === "percent" ? (
-                                <DecimalInput
-                                    className="flex-[3] min-w-0"
-                                    id="discount"
-                                    label="تخفیف (درصد)"
-                                    placeholder="10"
-                                    value={form.discount}
-                                    onChange={(discount) => update({ discount })}
-                                    error={errors.discount}
+                    <AnimateHeight id="more-info" height={showMore ? "auto" : 0}>
+                        <div className="flex flex-col gap-5 pt-5 px-0.5 pb-1">
+                            <div className="flex gap-4">
+                                {form.discountType === "percent" ? (
+                                    <DecimalInput
+                                        className="flex-[3] min-w-0"
+                                        id="discount"
+                                        label="تخفیف (درصد)"
+                                        placeholder="10"
+                                        value={form.discount}
+                                        onChange={(discount) => update({ discount })}
+                                        error={errors.discount}
+                                    />
+                                ) : (
+                                    <MoneyInput
+                                        className="flex-[3] min-w-0"
+                                        id="discount"
+                                        label="تخفیف (تومان)"
+                                        placeholder="500,000"
+                                        value={form.discount}
+                                        onChange={(discount) => update({ discount })}
+                                        error={errors.discount}
+                                    />
+                                )}
+                                <Select
+                                    className="flex-[2] min-w-0"
+                                    id="discount_type"
+                                    label="نوع تخفیف"
+                                    value={form.discountType}
+                                    onChange={(e) => update({ discountType: e.target.value, discount: "" })}
+                                    options={[
+                                        ["amount", "مبلغ"],
+                                        ["percent", "درصد"],
+                                    ]}
                                 />
-                            ) : (
+                            </div>
+                            <div className="flex gap-4">
                                 <MoneyInput
                                     className="flex-[3] min-w-0"
-                                    id="discount"
-                                    label="تخفیف (تومان)"
-                                    placeholder="500,000"
-                                    value={form.discount}
-                                    onChange={(discount) => update({ discount })}
-                                    error={errors.discount}
+                                    id="shipping"
+                                    label="هزینه حمل (تومان)"
+                                    placeholder="1,000,000"
+                                    value={form.shipping}
+                                    onChange={(shipping) => update({ shipping })}
                                 />
-                            )}
-                            <Select
-                                className="flex-[2] min-w-0"
-                                id="discount_type"
-                                label="نوع تخفیف"
-                                value={form.discountType}
-                                onChange={(e) => update({ discountType: e.target.value, discount: "" })}
-                                options={[
-                                    ["amount", "مبلغ"],
-                                    ["percent", "درصد"],
-                                ]}
-                            />
-                        </div>
-                        <div className="flex gap-4">
-                            <MoneyInput
-                                className="flex-[3] min-w-0"
-                                id="shipping"
-                                label="هزینه حمل (تومان)"
-                                placeholder="1,000,000"
-                                value={form.shipping}
-                                onChange={(shipping) => update({ shipping })}
-                            />
-                            <DecimalInput
-                                className="flex-[2] min-w-0"
-                                id="tax"
-                                label="مالیات (درصد)"
-                                placeholder="10"
-                                value={form.taxPercent}
-                                onChange={(taxPercent) => update({ taxPercent })}
-                                error={errors.taxPercent}
-                            />
-                        </div>
-                        <div className="flex gap-4">
-                            <Input
-                                className="flex-[3] min-w-0"
-                                id="phone"
-                                type="tel"
-                                ltr
-                                label="تلفن مشتری"
-                                placeholder="09120000000"
-                                value={form.phone}
-                                onChange={(e) => update({ phone: toEnglishDigits(e.target.value) })}
-                            />
-                            <Select
-                                className="flex-[2] min-w-0"
-                                id="status"
-                                label="وضعیت"
-                                value={form.status}
-                                onChange={field("status")}
-                                options={Object.entries(STATUSES)}
-                            />
-                        </div>
-                        <TextArea id="address" rows={2} label="آدرس مشتری" value={form.address} onChange={field("address")} />
-                        <TextArea
-                            id="notes"
-                            label="توضیحات (زیر جمع کل چاپ می‌شود)"
-                            value={form.notes}
-                            onChange={field("notes")}
-                        />
-                        {totals.total > 0 && (
-                            <div className="bg-gray-100 rounded-lg p-4 flex flex-col gap-2 text-xs text-gray-700">
-                                <SummaryLine label="جمع محصولات" value={formatToman(totals.subtotal)} />
-                                {totals.discount > 0 && (
-                                    <SummaryLine label="تخفیف" value={`${formatToman(totals.discount)} −`} />
-                                )}
-                                {totals.tax > 0 && <SummaryLine label="مالیات" value={formatToman(totals.tax)} />}
-                                {totals.shipping > 0 && (
-                                    <SummaryLine label="هزینه حمل" value={formatToman(totals.shipping)} />
-                                )}
-                                <p className="border-t pt-2 font-bold leading-relaxed">
-                                    {numberToWords(totals.total)} تومان
-                                </p>
+                                <DecimalInput
+                                    className="flex-[2] min-w-0"
+                                    id="tax"
+                                    label="مالیات (درصد)"
+                                    placeholder="10"
+                                    value={form.taxPercent}
+                                    onChange={(taxPercent) => update({ taxPercent })}
+                                    error={errors.taxPercent}
+                                />
                             </div>
-                        )}
-                    </div>
-                </AnimateHeight>
-
-                <div className="fixed bottom-0 right-0 w-full z-10">
-                    <AnimateHeight height={saved || restored ? "auto" : 0}>
-                        <div className="bg-primary/90 backdrop-blur-lg text-center text-xs px-4 py-1 text-white flex flex-wrap justify-center gap-x-3">
-                            {saved ? (
-                                <span>
-                                    شما در حال ویرایش صورتحساب شماره{" "}
-                                    <span dir="ltr">{toPersianDigits(saved.number)}</span> می‌باشید
-                                </span>
-                            ) : (
-                                <span>پیش‌نویس قبلی شما بازیابی شد</span>
-                            )}
-                            {restored ? (
-                                <button type="button" className="font-bold underline relative after:absolute after:-inset-x-3 after:-top-3 after:-bottom-1" onClick={discardDraft}>
-                                    {invoice ? "لغو تغییرات" : "شروع از نو"}
-                                </button>
-                            ) : (
-                                saved &&
-                                !dirty && (
-                                    <button type="button" className="font-bold underline relative after:absolute after:-inset-x-3 after:-top-3 after:-bottom-1" onClick={onNew}>
-                                        فاکتور جدید
-                                    </button>
-                                )
-                            )}
+                            <div className="flex gap-4">
+                                <Input
+                                    className="flex-[3] min-w-0"
+                                    id="phone"
+                                    type="tel"
+                                    ltr
+                                    label="تلفن مشتری"
+                                    placeholder="09120000000"
+                                    value={form.phone}
+                                    onChange={(e) => update({ phone: toEnglishDigits(e.target.value) })}
+                                />
+                                <Select
+                                    className="flex-[2] min-w-0"
+                                    id="status"
+                                    label="وضعیت"
+                                    value={form.status}
+                                    onChange={field("status")}
+                                    options={Object.entries(STATUSES)}
+                                />
+                            </div>
+                            <TextArea
+                                id="address"
+                                rows={2}
+                                label="آدرس مشتری"
+                                value={form.address}
+                                onChange={field("address")}
+                            />
+                            <TextArea
+                                id="notes"
+                                label="توضیحات (زیر جمع کل چاپ می‌شود)"
+                                value={form.notes}
+                                onChange={field("notes")}
+                            />
+                            <div className="lg:hidden">{breakdown}</div>
                         </div>
                     </AnimateHeight>
+                </div>
 
-                    <div className="justify-between flex items-center bg-white/70 backdrop-blur-lg border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-                        <div className="flex items-center">
+                {/* Above the tabs on phones; a summary beside the form on desktop. */}
+                <div className="fixed inset-x-0 bottom-0 z-10 bg-white border-t-2 border-primary px-5 pt-3 pb-[calc(4.6rem+env(safe-area-inset-bottom))] lg:sticky lg:top-8 lg:bg-sage lg:border-0 lg:rounded-2xl lg:p-6">
+                    <div className="hidden lg:block">{breakdown}</div>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:flex-col lg:items-stretch lg:gap-5">
+                        <p className="order-last lg:order-first mr-auto text-left lg:mr-0 lg:text-right lg:mt-4">
+                            <span className="block text-xs text-moss">مجموع کل</span>
+                            <span
+                                data-testid="total"
+                                className="font-dana font-extrabold text-lg lg:text-2xl whitespace-nowrap"
+                            >
+                                {formatToman(totals.total)}
+                            </span>
+                        </p>
+                        <div className="flex items-center gap-2 lg:flex-wrap">
                             {file ? (
                                 <>
-                                    <button type="button" className={mainButton} onClick={() => downloadFile(file)}>
+                                    <button
+                                        type="button"
+                                        className={wideButton}
+                                        onClick={() => downloadFile(file)}
+                                    >
                                         دانلود
                                     </button>
                                     {canShare() && (
@@ -454,42 +481,43 @@ export default function InvoiceForm({ invoice, onNew }) {
                                             className={iconButton}
                                             onClick={() =>
                                                 shareFile(file).catch(() =>
-                                                    showToast("اشتراک‌گذاری انجام نشد. فایل را دانلود کنید.", {
-                                                        error: true,
-                                                    })
+                                                    showToast(
+                                                        "اشتراک‌گذاری انجام نشد. فایل را دانلود کنید.",
+                                                        {
+                                                            error: true,
+                                                        },
+                                                    ),
                                                 )
                                             }
                                         >
                                             <FontAwesomeIcon icon={faShareNodes} />
                                         </button>
                                     )}
-                                    {canPreview() && <button
-                                        type="button"
-                                        aria-label="پیش‌نمایش"
-                                        title="پیش‌نمایش"
-                                        className={iconButton}
-                                        onClick={() => {
-                                            const url = URL.createObjectURL(file);
-                                            window.open(url, "_blank");
-                                            setTimeout(() => URL.revokeObjectURL(url), 60_000);
-                                        }}
-                                    >
-                                        <FontAwesomeIcon icon={faEye} />
-                                    </button>}
+                                    {canPreview() && (
+                                        <button
+                                            type="button"
+                                            aria-label="پیش‌نمایش"
+                                            title="پیش‌نمایش"
+                                            className={iconButton}
+                                            onClick={() => {
+                                                const url = URL.createObjectURL(file);
+                                                window.open(url, "_blank");
+                                                setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                                            }}
+                                        >
+                                            <FontAwesomeIcon icon={faEye} />
+                                        </button>
+                                    )}
                                 </>
                             ) : (
                                 <>
-                                    <button
-                                        type="submit"
-                                        disabled={building}
-                                        className={mainButton + (building ? "animate-pulse" : "")}
-                                    >
+                                    <button type="submit" disabled={building} className={wideButton}>
                                         {building ? "درحال ساخت..." : "ساخت PDF"}
                                     </button>
                                     {!building && (dirty || !saved) && (
                                         <button
                                             type="button"
-                                            className="px-4 py-2.5 text-sm font-semibold text-primary"
+                                            className={quietButton + " !px-4 lg:bg-white"}
                                             onClick={() => save() && showToast("فاکتور ذخیره شد")}
                                         >
                                             ذخیره
@@ -498,7 +526,6 @@ export default function InvoiceForm({ invoice, onNew }) {
                                 </>
                             )}
                         </div>
-                        <span data-testid="total">{formatToman(totals.total)}</span>
                     </div>
                 </div>
             </form>
@@ -512,6 +539,6 @@ export default function InvoiceForm({ invoice, onNew }) {
                     }}
                 />
             )}
-        </div>
+        </AdminShell>
     );
 }

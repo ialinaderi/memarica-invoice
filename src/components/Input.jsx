@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef } from "react";
 import { groupDigits, cleanNumber } from "../lib/digits";
 
-export const labelClass = "block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2";
+const labelClass = "block text-moss text-xs font-bold mb-2";
 const fieldClass =
-    "block w-full text-gray-700 bg-white placeholder:text-gray-300 border focus:border-gray-500 rounded px-4 leading-tight focus:outline-none focus:bg-white ";
-const border = (error) => (error ? "border-red-500" : "border-gray-300");
+    "block w-full text-ink bg-white placeholder:text-gray-400 border rounded-lg px-4 text-base leading-tight focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary ";
+const border = (error) => (error ? "border-red-600" : "border-primary/40");
 
 function Field({ id, label, error, className, children }) {
     return (
@@ -25,7 +25,8 @@ function Field({ id, label, error, className, children }) {
 const describe = (id, error) =>
     error ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
 
-export default function Input({ className, ltr, id, label, error, type = "text", inputRef, ...rest }) {
+/** `ltr` fields hold numbers, shown in Persian digits by the font; `latin` ones keep theirs. */
+export default function Input({ className, ltr, latin, id, label, error, type = "text", inputRef, ...rest }) {
     return (
         <Field {...{ id, label, error, className }}>
             <input
@@ -35,8 +36,8 @@ export default function Input({ className, ltr, id, label, error, type = "text",
                 id={id}
                 name={id}
                 type={type}
-                dir={ltr ? "ltr" : "rtl"}
-                className={fieldClass + "appearance-none py-3 " + border(error)}
+                dir={ltr || latin ? "ltr" : "rtl"}
+                className={fieldClass + "appearance-none h-12 " + (ltr ? "font-dana font-semibold " : "") + border(error)}
             />
         </Field>
     );
@@ -63,7 +64,7 @@ export function Select({ className, id, label, options, ...rest }) {
             <label className={labelClass} htmlFor={id}>
                 {label}
             </label>
-            <select {...rest} id={id} className={fieldClass + "border-gray-300 py-[0.57rem]"}>
+            <select {...rest} id={id} className={fieldClass + "h-12 border-primary/40"}>
                 {options.map(([value, text]) => (
                     <option key={value} value={value}>
                         {text}
