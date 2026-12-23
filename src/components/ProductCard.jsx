@@ -9,7 +9,7 @@ const IconButton = ({ icon, label, ...rest }) => (
         type="button"
         aria-label={label}
         title={label}
-        className="px-2 py-1 text-gray-500 disabled:opacity-25"
+        className="w-10 h-10 flex items-center justify-center text-gray-500 disabled:opacity-25"
         {...rest}
     >
         <FontAwesomeIcon icon={icon} />
@@ -42,7 +42,7 @@ export default function ProductCard({ item, index, count, catalog, errors, onCha
             }
         >
             {count > 1 && (
-                <div className="absolute top-3 left-3 flex text-sm">
+                <div className="absolute top-1 left-2 flex text-sm">
                     <IconButton icon={faAngleUp} label="انتقال به بالا" disabled={index === 0} onClick={() => onMove(-1)} />
                     <IconButton icon={faAngleDown} label="انتقال به پایین" disabled={index === count - 1} onClick={() => onMove(1)} />
                     <IconButton icon={faTrash} label="حذف محصول" onClick={onRemove} />

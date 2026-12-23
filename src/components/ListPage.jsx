@@ -1,6 +1,7 @@
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { formatNumber } from "../lib/digits";
 import { matches } from "../lib/search";
 import { showToast, trySave } from "../toast";
@@ -24,11 +25,12 @@ function Editor({ title, entry, nameField, renderFields, onSave, onDelete, onClo
     }
 
     return (
-        <Sheet title={title} onClose={onClose}>
-            <form className="px-5 lg:px-7 py-6 flex flex-col gap-5 flex-1" onSubmit={submit} noValidate>
-                {renderFields(values, set, error)}
-                <div className="mt-auto pt-4 flex gap-3">
-                    <button type="submit" className={solidButton + " flex-1"}>
+        <Sheet
+            title={title}
+            onClose={onClose}
+            footer={
+                <div className="flex gap-3">
+                    <button type="submit" form="entry-form" className={solidButton + " flex-1"}>
                         ذخیره
                     </button>
                     {onDelete && (
@@ -38,6 +40,10 @@ function Editor({ title, entry, nameField, renderFields, onSave, onDelete, onClo
                         </button>
                     )}
                 </div>
+            }
+        >
+            <form id="entry-form" className="px-5 lg:px-7 py-6 flex flex-col gap-5" onSubmit={submit} noValidate>
+                {renderFields(values, set, error)}
             </form>
         </Sheet>
     );
@@ -61,14 +67,19 @@ export default function ListPage({
     onDelete,
 }) {
     const [query, setQuery] = useState("");
-    // null, or { entry, isNew }
-    const [editing, setEditing] = useState(null);
+    // Kept in the history, so the phone's back button closes the editor.
+    const navigate = useNavigate();
+    const editingId = useLocation().state?.editing;
+    const isNew = editingId === "new";
+    const edited = isNew ? blank() : entries.find((entry) => entry.id === editingId);
+    const edit = (id) => navigate(".", { state: { editing: id } });
+    const closeEditor = () => navigate(-1);
     const found = entries.filter((entry) => matches(query, searchFields.map((f) => entry[f])));
 
     function remove(entry) {
         const undo = trySave(() => onDelete(entry.id));
         if (!undo) return;
-        setEditing(null);
+        closeEditor();
         showToast(`«${entry[nameField]}» حذف شد`, {
             action: { label: "بازگردانی", run: () => trySave(undo) },
         });
@@ -86,7 +97,7 @@ export default function ListPage({
                 <button
                     type="button"
                     className={solidButton + " w-full lg:w-auto"}
-                    onClick={() => setEditing({ entry: blank(), isNew: true })}
+                    onClick={() => edit("new")}
                 >
                     <FontAwesomeIcon icon={faPlus} />
                     {addLabel}
@@ -107,7 +118,7 @@ export default function ListPage({
                                 <button
                                     type="button"
                                     className="w-full text-right py-4 lg:px-3 hover:bg-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                                    onClick={() => setEditing({ entry })}
+                                    onClick={() => edit(entry.id)}
                                 >
                                     {renderEntry(entry)}
                                 </button>
@@ -116,15 +127,16 @@ export default function ListPage({
                     </ul>
                 </>
             )}
-            {editing && (
+            {edited && (
                 <Editor
-                    title={editing.isNew ? addLabel : editing.entry[nameField]}
-                    entry={editing.entry}
+                    key={editingId}
+                    title={isNew ? addLabel : edited[nameField]}
+                    entry={edited}
                     nameField={nameField}
-                    renderFields={(...args) => renderFields(...args, editing.entry)}
+                    renderFields={(...args) => renderFields(...args, edited)}
                     onSave={onSave}
-                    onDelete={editing.isNew ? null : () => remove(editing.entry)}
-                    onClose={() => setEditing(null)}
+                    onDelete={isNew ? null : () => remove(edited)}
+                    onClose={closeEditor}
                 />
             )}
         </AdminShell>

@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
     content: ["./index.html", "./src/**/*.{js,jsx}"],
+    // Otherwise a tapped button keeps its hover color on phones.
+    future: { hoverOnlyWhenSupported: true },
     theme: {
         extend: {
             colors: {

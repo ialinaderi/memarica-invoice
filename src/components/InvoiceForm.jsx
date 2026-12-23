@@ -1,6 +1,7 @@
 import { faAngleDown, faEye, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import AnimateHeight from "react-animate-height";
 import { formatToman, numberToWords, toEnglishDigits, toPersianDigits } from "../lib/digits";
 import {
@@ -13,10 +14,11 @@ import {
     validateInvoice,
 } from "../lib/invoice";
 import { todayJalali } from "../lib/jalali";
-import { canShare, createPdf, downloadFile, shareFile } from "../lib/pdf";
+import { canPreview, canShare, createPdf, downloadFile, shareFile, warmUp } from "../lib/pdf";
 import { clearDraft, getState, readDraft, saveInvoice, useStore, writeDraft } from "../store";
 import { showToast, trySave } from "../toast";
 import Input, { DecimalInput, MoneyInput, Select, TextArea } from "./Input";
+import DatePicker from "./DatePicker";
 import ProductCard from "./ProductCard";
 
 const hasMoreInfo = (f) =>
@@ -48,11 +50,13 @@ export default function InvoiceForm({ invoice, onNew }) {
     const [showMore, setShowMore] = useState(() => hasMoreInfo(initial.form));
     const [file, setFile] = useState(null);
     const [building, setBuilding] = useState(false);
+    const [pickingDate, setPickingDate] = useState(false);
     const formRef = useRef(null);
     // Identifies the latest edit, so a PDF of older data is never offered.
     const revision = useRef(0);
 
     const today = todayJalali();
+    const touch = Boolean(window.matchMedia?.("(pointer: coarse)").matches);
     const totals = computeTotals(form);
     const errors = showErrors ? validateInvoice(form, invoices) : {};
     const saved = invoices.find((i) => i.id === form.id);
@@ -60,6 +64,8 @@ export default function InvoiceForm({ invoice, onNew }) {
     useEffect(() => {
         if (dirty) writeDraft(draftKey, form);
     }, [dirty, draftKey, form]);
+
+    useEffect(warmUp, []);
 
     function update(changes) {
         revision.current++;
@@ -71,6 +77,27 @@ export default function InvoiceForm({ invoice, onNew }) {
 
     const updateItem = (id, changes) =>
         update((f) => ({ items: f.items.map((i) => (i.id === id ? { ...i, ...changes } : i)) }));
+
+    function addItem() {
+        // Rendered at once: phones only open the keyboard during the tap itself.
+        flushSync(() => update((f) => ({ items: [...f.items, newItem()] })));
+        const cards = formRef.current.querySelectorAll("[data-testid=product-card]");
+        const card = cards[cards.length - 1];
+        card.querySelector("input").focus({ preventScroll: true });
+        card.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    }
+
+    /** The keyboard's "next" key walks through the fields instead of submitting. */
+    function goToNextField(e) {
+        if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        const fields = [...formRef.current.querySelectorAll("input, select, textarea")].filter(
+            (field) => field.offsetParent !== null
+        );
+        const next = fields[fields.indexOf(e.target) + 1];
+        if (next) next.focus();
+        else e.target.blur();
+    }
 
     const removeItem = (id) =>
         update((f) => ({ items: f.items.filter((i) => i.id !== id) }));
@@ -158,7 +185,7 @@ export default function InvoiceForm({ invoice, onNew }) {
     }
 
     const mainButton = "rounded-md inline-block w-fit bg-primary px-5 py-2.5 text-sm font-semibold text-white ";
-    const iconButton = "px-3 py-2.5 text-primary text-lg leading-none";
+    const iconButton = "w-11 h-11 text-primary text-lg leading-none";
 
     return (
         <div className="container max-w-xl mt-16">
@@ -166,6 +193,7 @@ export default function InvoiceForm({ invoice, onNew }) {
                 ref={formRef}
                 className="py-6"
                 noValidate
+                onKeyDown={goToNextField}
                 onSubmit={(e) => {
                     e.preventDefault();
                     if (!building && !file) buildPdf();
@@ -175,7 +203,7 @@ export default function InvoiceForm({ invoice, onNew }) {
                     <div className="flex-1 min-w-0">
                         <Input
                             value={form.number}
-                            type="tel"
+                            autoComplete="off"
                             id="invoice_number"
                             label="شماره صورتحساب"
                             placeholder="1-2-3"
@@ -199,7 +227,10 @@ export default function InvoiceForm({ invoice, onNew }) {
                     </div>
                     <Input
                         value={form.date}
-                        type="tel"
+                        autoComplete="off"
+                        // Number pads have no slash, so on touch screens a calendar opens.
+                        readOnly={touch}
+                        onClick={touch ? () => setPickingDate(true) : undefined}
                         id="date"
                         className="flex-1 min-w-0"
                         label="تاریخ"
@@ -262,8 +293,8 @@ export default function InvoiceForm({ invoice, onNew }) {
                     </div>
                     <button
                         type="button"
-                        className="-mb-4 mt-3 rounded-md inline-block w-fit bg-white text-primary border border-primary px-4 py-2 text-xs"
-                        onClick={() => update((f) => ({ items: [...f.items, newItem()] }))}
+                        className="relative after:absolute after:-inset-2 -mb-4 mt-3 rounded-md inline-block w-fit bg-white text-primary border border-primary px-4 py-2 text-xs"
+                        onClick={addItem}
                     >
                         + افزودن
                     </button>
@@ -273,7 +304,7 @@ export default function InvoiceForm({ invoice, onNew }) {
                     type="button"
                     aria-expanded={showMore}
                     aria-controls="more-info"
-                    className="flex items-center gap-2 mt-10 text-primary text-sm font-bold"
+                    className="relative after:absolute after:-inset-3 flex items-center gap-2 mt-10 text-primary text-sm font-bold"
                     onClick={() => setShowMore(!showMore)}
                 >
                     <FontAwesomeIcon
@@ -394,13 +425,13 @@ export default function InvoiceForm({ invoice, onNew }) {
                                 <span>پیش‌نویس قبلی شما بازیابی شد</span>
                             )}
                             {restored ? (
-                                <button type="button" className="font-bold underline" onClick={discardDraft}>
+                                <button type="button" className="font-bold underline relative after:absolute after:-inset-x-3 after:-top-3 after:-bottom-1" onClick={discardDraft}>
                                     {invoice ? "لغو تغییرات" : "شروع از نو"}
                                 </button>
                             ) : (
                                 saved &&
                                 !dirty && (
-                                    <button type="button" className="font-bold underline" onClick={onNew}>
+                                    <button type="button" className="font-bold underline relative after:absolute after:-inset-x-3 after:-top-3 after:-bottom-1" onClick={onNew}>
                                         فاکتور جدید
                                     </button>
                                 )
@@ -408,14 +439,14 @@ export default function InvoiceForm({ invoice, onNew }) {
                         </div>
                     </AnimateHeight>
 
-                    <div className="justify-between flex items-center bg-white/70 backdrop-blur-lg border-t px-4 py-3">
+                    <div className="justify-between flex items-center bg-white/70 backdrop-blur-lg border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
                         <div className="flex items-center">
                             {file ? (
                                 <>
                                     <button type="button" className={mainButton} onClick={() => downloadFile(file)}>
                                         دانلود
                                     </button>
-                                    {canShare(file) && (
+                                    {canShare() && (
                                         <button
                                             type="button"
                                             aria-label="اشتراک‌گذاری"
@@ -432,7 +463,7 @@ export default function InvoiceForm({ invoice, onNew }) {
                                             <FontAwesomeIcon icon={faShareNodes} />
                                         </button>
                                     )}
-                                    <button
+                                    {canPreview() && <button
                                         type="button"
                                         aria-label="پیش‌نمایش"
                                         title="پیش‌نمایش"
@@ -444,7 +475,7 @@ export default function InvoiceForm({ invoice, onNew }) {
                                         }}
                                     >
                                         <FontAwesomeIcon icon={faEye} />
-                                    </button>
+                                    </button>}
                                 </>
                             ) : (
                                 <>
@@ -471,6 +502,16 @@ export default function InvoiceForm({ invoice, onNew }) {
                     </div>
                 </div>
             </form>
+            {pickingDate && (
+                <DatePicker
+                    value={form.date}
+                    onClose={() => setPickingDate(false)}
+                    onSelect={(date) => {
+                        update({ date });
+                        setPickingDate(false);
+                    }}
+                />
+            )}
         </div>
     );
 }

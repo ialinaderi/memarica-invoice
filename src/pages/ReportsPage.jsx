@@ -105,9 +105,9 @@ const StatusSummary = ({ invoices }) => (
                         <span className="flex-1 flex justify-between items-center gap-3 lg:block w-full">
                             <span className="text-sm">
                                 {STATUSES[status]}
-                                <span className="text-moss text-xs mr-2">{formatNumber(own.length)} فاکتور</span>
+                                <span className="block lg:inline text-moss text-xs mt-1 lg:mt-0 lg:mr-2 whitespace-nowrap">{formatNumber(own.length)} فاکتور</span>
                             </span>
-                            <span className="font-dana font-extrabold lg:block lg:text-xl lg:mt-2">{formatToman(totalOf(own))}</span>
+                            <span className="font-dana font-extrabold whitespace-nowrap lg:block lg:text-xl lg:mt-2">{formatToman(totalOf(own))}</span>
                         </span>
                     </Link>
                 </li>
@@ -149,8 +149,8 @@ export default function ReportsPage() {
                     <div className="grid gap-12 lg:grid-cols-[3fr_2fr]">
                         <section className="min-w-0">
                             <div className="flex justify-between items-center gap-3 mb-2">
-                                <h2 className={sectionTitle}>فروش شش ماه اخیر</h2>
-                                <label className="flex items-center gap-2 text-sm text-moss">
+                                <h2 className={sectionTitle + " whitespace-nowrap"}>فروش شش ماه اخیر</h2>
+                                <label className="flex items-center gap-2 py-2 text-xs min-[360px]:text-sm text-moss whitespace-nowrap">
                                     <input type="checkbox" className="accent-primary w-4 h-4" checked={paidOnly} onChange={(e) => setPaidOnly(e.target.checked)} />
                                     فقط پرداخت‌شده
                                 </label>
@@ -198,7 +198,7 @@ export default function ReportsPage() {
                     <section>
                         <div className="flex justify-between items-baseline pb-2 border-b-2 border-primary lg:px-3">
                             <h2 className={sectionTitle}>آخرین فاکتورها</h2>
-                            <Link to="/history" className="text-sm text-moss font-bold underline underline-offset-4">
+                            <Link to="/history" className="relative after:absolute after:-inset-3 text-sm text-moss font-bold underline underline-offset-4">
                                 همه فاکتورها
                             </Link>
                         </div>

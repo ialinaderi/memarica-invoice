@@ -35,7 +35,7 @@ export const SearchBox = ({ value, onChange, placeholder }) => (
             placeholder={placeholder}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-full bg-mist border border-transparent focus:border-primary focus:bg-white focus:outline-none pr-11 pl-5 py-3 text-sm placeholder:text-gray-500"
+            className="w-full rounded-full bg-mist border border-transparent focus:border-primary focus:bg-white focus:outline-none pr-11 pl-5 py-3 text-base placeholder:text-sm placeholder:text-gray-500"
         />
     </div>
 );

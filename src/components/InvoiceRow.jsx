@@ -9,6 +9,8 @@ export default function InvoiceRow({ invoice, to }) {
     return (
         <Link
             to={to}
+            // Lets closing the details go back instead of adding a history entry.
+            state={{ fromList: true }}
             data-testid="invoice-row"
             className="grid grid-cols-[1fr_auto] lg:grid-cols-[6rem_1fr_6rem_8rem_11rem] items-center gap-x-4 gap-y-2 border-b border-sage py-4 lg:px-3 hover:bg-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >

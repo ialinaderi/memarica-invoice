@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanNumber, groupDigits, numberToWords, parseNumber } from "../lib/digits";
 import { computeTotals, newItem, nextInvoiceNumber, validateInvoice } from "../lib/invoice";
-import { parseJalali, todayJalali } from "../lib/jalali";
+import { firstWeekday, parseJalali, todayJalali } from "../lib/jalali";
 import { paginate } from "../lib/pagination";
 import { groupByMonth, salesByMonth, toCsv, topProducts } from "../lib/reports";
 import { matches } from "../lib/search";
@@ -38,6 +38,11 @@ describe("numbers", () => {
 describe("dates", () => {
     it("formats today in the Persian calendar", () =>
         expect(todayJalali(new Date(2026, 11, 23, 12))).toBe("1405/10/2"));
+    it("knows the weekday a month starts on", () => {
+        expect(firstWeekday(1405, 1)).toBe(0); // Saturday, 21 March 2026
+        expect(firstWeekday(1405, 10)).toBe(3); // Tuesday, 22 December 2026
+        expect(firstWeekday(1404, 1)).toBe(6); // Friday, 21 March 2025
+    });
     it("rejects dates that do not exist", () => {
         expect(parseJalali("۱۴۰۵/۱۰/۲")).toEqual({ year: 1405, month: 10, day: 2 });
         expect(parseJalali("1403/12/30")).not.toBeNull(); // leap year

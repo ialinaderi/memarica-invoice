@@ -1,10 +1,10 @@
 import { faCopy, faDownload, faPen, faShareNodes, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatNumber, formatToman, parseNumber, toPersianDigits } from "../lib/digits";
 import { computeTotals, customerTitle, itemTotal, STATUSES } from "../lib/invoice";
-import { canShare, createPdf, downloadFile, shareFile } from "../lib/pdf";
+import { canShare, createPdf, downloadFile, shareFile, warmUp } from "../lib/pdf";
 import { deleteInvoice, duplicateInvoice, setInvoiceStatus, useStore } from "../store";
 import { showToast, trySave } from "../toast";
 import { quietButton, solidButton, StatusIcon, statusLook } from "./admin";
@@ -27,19 +27,27 @@ export default function InvoiceSheet({ invoice, onClose }) {
     const file = built?.invoice === invoice ? built.file : null;
     const totals = computeTotals(invoice);
 
-    async function download() {
+    useEffect(warmUp, []);
+
+    async function withPdf(action) {
         setBuilding(true);
         try {
             const pdf = file ?? (await createPdf(invoice, settings));
             setBuilt({ invoice, file: pdf });
-            downloadFile(pdf);
+            await action(pdf);
         } catch (error) {
             console.error(error);
-            showToast("ساخت PDF انجام نشد. دوباره تلاش کنید.", { error: true });
+            showToast("آماده کردن PDF انجام نشد. دوباره تلاش کنید.", { error: true });
         } finally {
             setBuilding(false);
         }
     }
+
+    const download = () => withPdf((pdf) => downloadFile(pdf));
+    const share = () =>
+        withPdf(async (pdf) => {
+            if (!(await shareFile(pdf))) showToast("فایل آماده شد. یک بار دیگر «ارسال PDF» را بزنید.");
+        });
 
     function remove() {
         const undo = trySave(() => deleteInvoice(invoice.id));
@@ -54,7 +62,7 @@ export default function InvoiceSheet({ invoice, onClose }) {
         const copy = trySave(() => duplicateInvoice(invoice.id));
         if (!copy) return;
         showToast(`کپی با شماره ${toPersianDigits(copy.number)} ساخته شد`);
-        navigate(`/invoices/${copy.id}`);
+        navigate(`/invoices/${copy.id}`, { replace: true });
     }
 
     return (
@@ -67,8 +75,27 @@ export default function InvoiceSheet({ invoice, onClose }) {
                 </>
             }
             onClose={onClose}
+            footer={
+                <div className="flex gap-3">
+                    {canShare() && (
+                        <button type="button" className={solidButton + " flex-1"} disabled={building} onClick={share}>
+                            <FontAwesomeIcon icon={faShareNodes} />
+                            {building ? "درحال ساخت..." : "ارسال PDF"}
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        className={(canShare() ? quietButton : solidButton) + " flex-1"}
+                        disabled={building}
+                        onClick={download}
+                    >
+                        <FontAwesomeIcon icon={faDownload} />
+                        {building && !canShare() ? "درحال ساخت..." : "دانلود PDF"}
+                    </button>
+                </div>
+            }
         >
-            <div className="px-5 lg:px-7 py-6 flex flex-col gap-7 flex-1">
+            <div className="px-5 lg:px-7 py-6 flex flex-col gap-7">
                 <fieldset>
                     <legend className="text-sm font-bold mb-3">وضعیت</legend>
                     <div className="grid grid-cols-2 gap-2">
@@ -97,7 +124,7 @@ export default function InvoiceSheet({ invoice, onClose }) {
                 {(invoice.phone || invoice.address || invoice.notes) && (
                     <div className="text-sm leading-loose">
                         {invoice.phone && (
-                            <a dir="ltr" className="font-bold text-moss underline underline-offset-4" href={`tel:${invoice.phone}`}>
+                            <a dir="ltr" className="inline-block py-2 font-bold text-moss underline underline-offset-4" href={`tel:${invoice.phone}`}>
                                 {toPersianDigits(invoice.phone)}
                             </a>
                         )}
@@ -139,25 +166,6 @@ export default function InvoiceSheet({ invoice, onClose }) {
                     </p>
                 </section>
 
-                <div className="mt-auto flex flex-col gap-3">
-                    <div className="flex gap-3">
-                        <button type="button" className={solidButton + " flex-1"} disabled={building} onClick={download}>
-                            <FontAwesomeIcon icon={faDownload} />
-                            {building ? "درحال ساخت..." : "دانلود PDF"}
-                        </button>
-                        {file && canShare(file) && (
-                            <button
-                                type="button"
-                                className={quietButton + " flex-1"}
-                                onClick={() =>
-                                    shareFile(file).catch(() => showToast("اشتراک‌گذاری انجام نشد. فایل را دانلود کنید.", { error: true }))
-                                }
-                            >
-                                <FontAwesomeIcon icon={faShareNodes} />
-                                اشتراک‌گذاری
-                            </button>
-                        )}
-                    </div>
                     <div className="grid grid-cols-3 gap-3">
                         <Link to={`/invoices/${invoice.id}`} className={quietButton}>
                             <FontAwesomeIcon icon={faPen} />
@@ -172,7 +180,6 @@ export default function InvoiceSheet({ invoice, onClose }) {
                             حذف
                         </button>
                     </div>
-                </div>
             </div>
         </Sheet>
     );

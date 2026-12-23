@@ -3,6 +3,7 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
+import "./lib/install";
 import "./index.css";
 
 createRoot(document.getElementById("root")).render(

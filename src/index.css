@@ -81,7 +81,12 @@
 	src: url('/fonts/dana-fanum/Dana-FaNum-UltraBold.ttf') format('truetype');
 }
 
+button, a, label, select, input {
+  touch-action: manipulation;
+}
+
 body {
+  -webkit-tap-highlight-color: transparent;
   direction: rtl;
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'IRANSansX', 'Roboto', 'Oxygen',
@@ -107,11 +112,18 @@ code {
   margin: 0;
   max-width: none;
   max-height: none;
-  inset: auto 0 0 0;
+  inset: auto 0 var(--keyboard, 0px) 0;
   width: 100%;
   height: auto;
-  max-height: 92dvh;
+  max-height: calc(94dvh - var(--keyboard, 0px));
   animation: sheet-up 0.22s ease-out;
+}
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+html:has(.sheet[open]) {
+  overflow: hidden;
 }
 .sheet::backdrop {
   background: rgb(38 44 36 / 0.45);

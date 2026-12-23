@@ -25,7 +25,7 @@ function Menu({ side, onClose }) {
             >
                 <div className="h-14 px-4 flex items-center justify-between border-b bg-gray-50">
                     <span className="text-primary font-bold">معماریکا</span>
-                    <button type="button" aria-label="بستن منو" autoFocus onClick={onClose} className="p-2 -m-2">
+                    <button type="button" aria-label="بستن منو" autoFocus onClick={onClose} className="p-3 -m-3">
                         <FontAwesomeIcon className="text-primary text-xl flex" icon={faXmark} />
                     </button>
                 </div>
@@ -55,14 +55,14 @@ export default function Header({ back = false, textHeader }) {
         <>
             <header className="border-b h-14 flex w-full px-4 py-2 gap-4 shadow items-center bg-gray-50 fixed top-0 z-20">
                 {!back ? (
-                    <Link to="/history" aria-label="تاریخچه فاکتورها" className="p-2 -m-2">
+                    <Link to="/history" aria-label="تاریخچه فاکتورها" className="p-3 -m-3">
                         <FontAwesomeIcon className="text-primary text-xl flex" icon={faHistory} />
                     </Link>
                 ) : (
                     <button
                         type="button"
                         aria-label="منو"
-                        className="p-2 -m-2"
+                        className="p-3 -m-3"
                         onClick={() => setMenuOpen(true)}
                     >
                         <FontAwesomeIcon className="text-primary text-xl flex" icon={faBars} />
@@ -75,13 +75,13 @@ export default function Header({ back = false, textHeader }) {
                     <button
                         type="button"
                         aria-label="منو"
-                        className="p-2 -m-2"
+                        className="p-3 -m-3"
                         onClick={() => setMenuOpen(true)}
                     >
                         <FontAwesomeIcon className="text-primary text-xl flex" icon={faBars} />
                     </button>
                 ) : (
-                    <Link to="/" aria-label="بازگشت به صدور پیش‌فاکتور" className="p-2 -m-2">
+                    <Link to="/" aria-label="بازگشت به صدور پیش‌فاکتور" className="p-3 -m-3">
                         <FontAwesomeIcon className="text-primary text-xl flex" icon={faArrowLeft} />
                     </Link>
                 )}

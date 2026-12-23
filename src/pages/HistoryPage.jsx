@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Empty, quietButton, SearchBox, solidButton } from "../components/admin";
 import AdminShell, { Figure } from "../components/AdminShell";
 import InvoiceRow from "../components/InvoiceRow";
@@ -15,6 +15,8 @@ const PAGE_SIZE = 30;
 export default function HistoryPage() {
     const { invoices } = useStore();
     const [params, setParams] = useSearchParams();
+    const location = useLocation();
+    const navigate = useNavigate();
     const [limit, setLimit] = useState(PAGE_SIZE);
     const query = params.get("q") ?? "";
     const status = params.get("status") ?? "";
@@ -116,7 +118,11 @@ export default function HistoryPage() {
                 <InvoiceSheet
                     key={opened.id}
                     invoice={opened}
-                    onClose={() => setParams(withParam("invoice", ""), { replace: true })}
+                    onClose={() =>
+                        location.state?.fromList
+                            ? navigate(-1)
+                            : setParams(withParam("invoice", ""), { replace: true })
+                    }
                 />
             )}
         </AdminShell>

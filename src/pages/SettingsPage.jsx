@@ -1,4 +1,4 @@
-import { faDownload, faRotateLeft, faTable } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faMobileScreen, faRotateLeft, faTable } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRef, useState } from "react";
 import { quietButton, solidButton } from "../components/admin";
@@ -6,6 +6,7 @@ import AdminShell from "../components/AdminShell";
 import Input, { DecimalInput, TextArea } from "../components/Input";
 import { cleanNumber, formatNumber, parseNumber } from "../lib/digits";
 import { DEFAULT_SETTINGS, STATUSES } from "../lib/invoice";
+import { install, isInstalled, isIos, useInstallOffer } from "../lib/install";
 import { todayJalali } from "../lib/jalali";
 import { downloadFile } from "../lib/pdf";
 import { toCsv } from "../lib/reports";
@@ -26,6 +27,7 @@ export default function SettingsPage() {
     const { settings } = useStore();
     const [form, setForm] = useState(settings);
     const [taxError, setTaxError] = useState("");
+    const installOffer = useInstallOffer();
     const fileInput = useRef(null);
     const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
     const changed = Object.keys(form).some((key) => form[key] !== settings[key]);
@@ -60,6 +62,22 @@ export default function SettingsPage() {
 
     return (
         <AdminShell title="تنظیمات" figure={<p className="text-sm">اطلاعات چاپی، شماره‌گذاری و پشتیبان</p>}>
+            {!isInstalled() && (installOffer || isIos()) && (
+                <Section title="نصب روی گوشی" text="برنامه مثل بقیهٔ برنامه‌ها باز می‌شود و بدون اینترنت هم کار می‌کند.">
+                    {installOffer ? (
+                        <button type="button" className={solidButton + " w-full lg:w-fit"} onClick={install}>
+                            <FontAwesomeIcon icon={faMobileScreen} />
+                            نصب برنامه
+                        </button>
+                    ) : (
+                        <p className="text-sm leading-loose">
+                            در Safari دکمهٔ Share و بعد Add to Home Screen را بزنید. اگر نصب نکنید، آیفون ممکن است
+                            اطلاعات سایتی را که چند روز باز نشده پاک کند. اگر از قبل فاکتور دارید، اول پشتیبان بگیرید
+                            و بعد از نصب، آن را بازیابی کنید.
+                        </p>
+                    )}
+                </Section>
+            )}
             <form onSubmit={submit} noValidate>
                 <Section title="اطلاعات فروشگاه" text="هر کدام را پر کنید، پایین صفحهٔ PDF چاپ می‌شود.">
                     <div className="flex gap-4">

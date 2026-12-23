@@ -10,6 +10,8 @@ vi.mock("../lib/pdf", () => ({
     createPdf: vi.fn(async () => new File(["pdf"], "invoice.pdf")),
     downloadFile: vi.fn(),
     canShare: () => false,
+    canPreview: () => true,
+    warmUp: vi.fn(),
     shareFile: vi.fn(),
 }));
 
@@ -79,6 +81,28 @@ it("removes and reorders products", async () => {
     await userEvent.click(within(cards()[1]).getByRole("button", { name: "انتقال به بالا" }));
     await click("ذخیره");
     expect(productNames()).toEqual(["C", "B"]);
+});
+
+it("the keyboard's next key moves on instead of submitting", async () => {
+    open();
+    const number = screen.getByLabelText("شماره صورتحساب");
+    await userEvent.type(number, "{Enter}");
+    expect(createPdf).not.toHaveBeenCalled();
+    expect(screen.queryByText("نام مشتری را وارد کنید")).toBeNull();
+});
+
+it("starts typing in a product as soon as it is added", async () => {
+    open();
+    await click("+ افزودن");
+    expect(within(cards()[1]).getByLabelText("نام محصول")).toHaveFocus();
+});
+
+it("reads a comma as the decimal sign of a quantity", async () => {
+    open();
+    const card = within(cards()[0]);
+    await userEvent.type(card.getByLabelText("نام محصول"), "A");
+    await userEvent.type(card.getByLabelText(/^مقدار/), "12,5");
+    expect(card.getByLabelText(/^مقدار/)).toHaveValue("12.5");
 });
 
 it("does not save an incomplete invoice", async () => {

@@ -118,7 +118,16 @@ export function DecimalInput({ onChange, ...rest }) {
             {...rest}
             ltr
             inputMode="decimal"
-            onChange={(e) => onChange(cleanNumber(e.target.value))}
+            // Some phone keyboards only offer a comma as the decimal sign.
+            onChange={(e) =>
+                onChange(
+                    cleanNumber(
+                        /^\D*\d{1,3}(,\d{3})+\D*$/.test(e.target.value)
+                            ? e.target.value
+                            : e.target.value.replace(/[,،]/g, ".")
+                    )
+                )
+            }
         />
     );
 }

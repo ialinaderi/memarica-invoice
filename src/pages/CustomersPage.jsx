@@ -74,7 +74,7 @@ export default function CustomersPage() {
                             )}
                             {purchases.has(saved.name) && (
                                 <Link className={quietButton + " flex-1"} to={`/history?q=${encodeURIComponent(saved.name)}`}>
-                                    فاکتورهای این مشتری
+                                    فاکتورهای مشتری
                                 </Link>
                             )}
                         </div>
