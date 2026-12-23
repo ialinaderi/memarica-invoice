@@ -1,70 +1,48 @@
-# Getting Started with Create React App
+<div dir="rtl">
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# پیش‌فاکتور معماریکا
 
-## Available Scripts
+برنامهٔ صدور و مدیریت پیش‌فاکتور. روی موبایل و کامپیوتر نصب می‌شود (PWA) و بدون اینترنت هم کار می‌کند.
 
-In the project directory, you can run:
+## امکانات
 
-### `npm start`
+- صدور پیش‌فاکتور با خروجی PDF، شماره‌گذاری خودکار و ذخیرهٔ خودکار پیش‌نویس
+- تخفیف (مبلغ یا درصد)، مالیات، هزینهٔ حمل، توضیحات و وضعیت فاکتور
+- تاریخچه با جستجو، فیلتر، ویرایش، کپی و حذف قابل بازگشت
+- فهرست مشتری‌ها و محصولات که از روی فاکتورها پر می‌شود
+- داشبورد فروش و خروجی CSV برای اکسل
+- پشتیبان‌گیری و بازیابی
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## محل ذخیرهٔ اطلاعات
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+همهٔ اطلاعات فقط در مرورگر همان دستگاه (`localStorage`) ذخیره می‌شود و سروری وجود ندارد. از بخش «تنظیمات و پشتیبان» مرتب نسخهٔ پشتیبان بگیرید.
 
-### `npm test`
+## اجرا
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+به Node.js نسخهٔ 22.12 یا بالاتر نیاز دارد.
 
-### `npm run build`
+</div>
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+npm install
+npm start        # http://localhost:3000
+npm test
+npm run lint
+npm run build    # output: build/
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+<div dir="rtl">
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+سرور باید برای آدرس‌های ناشناخته `index.html` را برگرداند (SPA fallback).
 
-### `npm run eject`
+## ساختار کد
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| مسیر | کار |
+| --- | --- |
+| `src/store.js` | ذخیره‌سازی، انتقال اطلاعات نسخه‌های قبلی، پشتیبان |
+| `src/lib` | محاسبات و توابع بدون رابط کاربری |
+| `src/pages` و `src/components` | صفحه‌ها و اجزای رابط کاربری |
+| `src/document.jsx` و `src/templates/modern` | طرح PDF |
+| `src/lib/pagination.js` | تقسیم محصولات بین صفحه‌های PDF؛ با تغییر اندازه‌ها در طرح، این فایل هم باید تغییر کند |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+</div>

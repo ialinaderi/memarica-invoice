@@ -46,7 +46,7 @@
 		 url('fonts/iransansx/woff/IRANSansX-ExtraBold.woff') format('woff');  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
 }
 @font-face {
-	
+	font-family: IRANSansX;
 	font-style: normal;
 	font-weight: 900;
 	src: url('fonts/iransansx/woff2/IRANSansX-Black.woff2') format('woff2'),  /* FF39+,Chrome36+, Opera24+*/
@@ -67,7 +67,26 @@
 		 url('fonts/iransansx/woff/IRANSansX-Regular.woff') format('woff');  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
 }
 
+/* The invoice's own typeface, used for headings and amounts of the admin pages. */
+@font-face {
+	font-family: Dana;
+	font-weight: 600;
+	font-display: swap;
+	src: url('/fonts/dana-fanum/Dana-FaNum-DemiBold.ttf') format('truetype');
+}
+@font-face {
+	font-family: Dana;
+	font-weight: 800;
+	font-display: swap;
+	src: url('/fonts/dana-fanum/Dana-FaNum-UltraBold.ttf') format('truetype');
+}
+
+button, a, label, select, input {
+  touch-action: manipulation;
+}
+
 body {
+  -webkit-tap-highlight-color: transparent;
   direction: rtl;
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'IRANSansX', 'Roboto', 'Oxygen',
@@ -80,4 +99,50 @@ body {
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+.toasts {
+  display: flex;
+}
+.toasts[popover]:not(:popover-open) {
+  display: none;
+}
+
+.sheet {
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  inset: auto 0 var(--keyboard, 0px) 0;
+  width: 100%;
+  height: auto;
+  max-height: calc(94dvh - var(--keyboard, 0px));
+  animation: sheet-up 0.22s ease-out;
+}
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+html:has(.sheet[open]) {
+  overflow: hidden;
+}
+.sheet::backdrop {
+  background: rgb(38 44 36 / 0.45);
+}
+@media (min-width: 1024px) {
+  .sheet {
+    inset: 0 auto 0 0;
+    width: 30rem;
+    height: 100dvh;
+    max-height: none;
+    animation-name: sheet-side;
+  }
+}
+@keyframes sheet-up {
+  from { transform: translateY(2.5rem); opacity: 0; }
+}
+@keyframes sheet-side {
+  from { transform: translateX(-2.5rem); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: none; }
 }

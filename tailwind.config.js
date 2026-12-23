@@ -1,10 +1,21 @@
 /** @type {import('tailwindcss').Config} */
-module.exports = {
-    content: ["./src/**/*.{js,jsx,ts,tsx}"],
+export default {
+    content: ["./index.html", "./src/**/*.{js,jsx}"],
+    // Otherwise a tapped button keeps its hover color on phones.
+    future: { hoverOnlyWhenSupported: true },
     theme: {
         extend: {
             colors: {
                 primary: "#6D7C69",
+                // The rest of the invoice's palette, for the admin pages.
+                moss: "#4A5747",
+                ink: "#262C24",
+                sage: "#E1E7DF",
+                mist: "#F4F6F3",
+            },
+            fontFamily: {
+                dana: ["Dana", "IRANSansX", "sans-serif"],
+                iran: ["IRANSansX", "sans-serif"],
             },
         },
         container: {
