@@ -46,7 +46,7 @@
 		 url('fonts/iransansx/woff/IRANSansX-ExtraBold.woff') format('woff');  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
 }
 @font-face {
-	
+	font-family: IRANSansX;
 	font-style: normal;
 	font-weight: 900;
 	src: url('fonts/iransansx/woff2/IRANSansX-Black.woff2') format('woff2'),  /* FF39+,Chrome36+, Opera24+*/
