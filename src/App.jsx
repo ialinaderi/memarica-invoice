@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from "react-router-dom";
-import Header from "./components/Header";
+import { Empty, solidButton } from "./components/admin";
+import AdminShell from "./components/AdminShell";
 import Toasts from "./components/Toasts";
 import CustomersPage from "./pages/CustomersPage";
 import HistoryPage from "./pages/HistoryPage";
@@ -9,15 +10,13 @@ import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
 
 const NotFound = () => (
-    <>
-        <Header back textHeader="صفحه پیدا نشد" />
-        <p className="pt-32 text-center text-gray-500 text-sm">
-            این صفحه وجود ندارد.{" "}
-            <Link className="text-primary font-bold" to="/">
+    <AdminShell title="صفحه پیدا نشد">
+        <Empty title="این صفحه وجود ندارد">
+            <Link className={solidButton + " mt-4"} to="/">
                 صدور پیش‌فاکتور
             </Link>
-        </p>
-    </>
+        </Empty>
+    </AdminShell>
 );
 
 export default function App() {

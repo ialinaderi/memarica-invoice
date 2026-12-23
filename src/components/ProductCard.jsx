@@ -1,6 +1,6 @@
 import { faAngleDown, faAngleUp, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { formatToman, parseNumber } from "../lib/digits";
+import { formatToman, parseNumber, toPersianDigits } from "../lib/digits";
 import { itemTotal, UNITS } from "../lib/invoice";
 import Input, { DecimalInput, MoneyInput, Select } from "./Input";
 
@@ -9,7 +9,7 @@ const IconButton = ({ icon, label, ...rest }) => (
         type="button"
         aria-label={label}
         title={label}
-        className="w-10 h-10 flex items-center justify-center text-gray-500 disabled:opacity-25"
+        className="w-10 h-10 flex items-center justify-center rounded-full text-moss disabled:opacity-25 hover:bg-sage focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         {...rest}
     >
         <FontAwesomeIcon icon={icon} />
@@ -34,20 +34,27 @@ export default function ProductCard({ item, index, count, catalog, errors, onCha
     }
 
     return (
-        <div
-            data-testid="product-card"
-            className={
-                "relative bg-gray-100 transition-all duration-400 p-5 rounded-lg w-full border " +
-                (complete ? "border-primary" : "")
-            }
-        >
-            {count > 1 && (
-                <div className="absolute top-1 left-2 flex text-sm">
-                    <IconButton icon={faAngleUp} label="انتقال به بالا" disabled={index === 0} onClick={() => onMove(-1)} />
-                    <IconButton icon={faAngleDown} label="انتقال به پایین" disabled={index === count - 1} onClick={() => onMove(1)} />
-                    <IconButton icon={faTrash} label="حذف محصول" onClick={onRemove} />
-                </div>
-            )}
+        <div data-testid="product-card" className="bg-mist rounded-2xl px-4 pt-3 pb-5 lg:px-6">
+            <div className="flex items-center justify-between min-h-10 mb-2">
+                <h3 className="font-dana font-extrabold">محصول {toPersianDigits(index + 1)}</h3>
+                {count > 1 && (
+                    <div className="flex text-sm -ml-2">
+                        <IconButton
+                            icon={faAngleUp}
+                            label="انتقال به بالا"
+                            disabled={index === 0}
+                            onClick={() => onMove(-1)}
+                        />
+                        <IconButton
+                            icon={faAngleDown}
+                            label="انتقال به پایین"
+                            disabled={index === count - 1}
+                            onClick={() => onMove(1)}
+                        />
+                        <IconButton icon={faTrash} label="حذف محصول" onClick={onRemove} />
+                    </div>
+                )}
+            </div>
             <Input
                 value={productName}
                 onChange={(e) => changeName(e.target.value)}
@@ -99,9 +106,9 @@ export default function ProductCard({ item, index, count, catalog, errors, onCha
                 </div>
             </div>
             {complete ? (
-                <div className="flex justify-between bg-primary text-white text-xs mt-5 -mx-5 -mb-5 py-2 px-5 rounded-br-md rounded-bl-md font-bold">
-                    <span>مجموع</span>
-                    <span>{formatToman(itemTotal(item))}</span>
+                <div className="flex justify-between items-baseline border-t-2 border-primary mt-5 pt-3">
+                    <span className="text-sm text-moss">مجموع</span>
+                    <span className="font-dana font-extrabold">{formatToman(itemTotal(item))}</span>
                 </div>
             ) : null}
         </div>
