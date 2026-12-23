@@ -1,20 +1,15 @@
 import { useState } from "react";
-import Header from "../components/Header";
+import { Link } from "react-router-dom";
+import { Empty, solidButton, StatusIcon, statusLook } from "../components/admin";
+import AdminShell, { Figure } from "../components/AdminShell";
+import InvoiceRow from "../components/InvoiceRow";
 import { formatNumber, formatToman, toPersianDigits } from "../lib/digits";
-import { computeTotals } from "../lib/invoice";
+import { STATUSES } from "../lib/invoice";
 import { todayJalali } from "../lib/jalali";
-import { salesByMonth, topCustomers, topProducts } from "../lib/reports";
+import { groupByMonth, salesByMonth, topCustomers, topProducts, totalOf } from "../lib/reports";
 import { useStore } from "../store";
 
-const sum = (invoices) => invoices.reduce((total, i) => total + computeTotals(i).total, 0);
-
-const Tile = ({ label, value, note }) => (
-    <div className="bg-gray-100 rounded-lg p-4 min-w-0">
-        <p className="text-xs text-gray-600">{label}</p>
-        <p className="font-bold text-gray-800 mt-2 break-words">{value}</p>
-        {note && <p className="text-xs text-gray-500 mt-1">{note}</p>}
-    </div>
-);
+const sectionTitle = "font-dana font-extrabold text-lg";
 
 /** 12500000 -> "۱۲٫۵ میلیون", short enough for a chart label. */
 function compact(value) {
@@ -28,7 +23,7 @@ function MonthlyChart({ months }) {
     const max = Math.max(...months.map((m) => m.total), 1);
     const highest = months.findIndex((m) => m.total === max);
     return (
-        <div className="flex h-52 border-b border-gray-300" onPointerLeave={() => setActive(null)}>
+        <div className="flex h-56 lg:h-72 border-b-2 border-primary" onPointerLeave={() => setActive(null)}>
             {months.map((m, i) => (
                 <button
                     key={m.index}
@@ -42,7 +37,7 @@ function MonthlyChart({ months }) {
                     {active === i ? (
                         <span
                             className={
-                                "absolute top-0 z-10 bg-gray-800 text-white rounded px-3 py-2 text-xs whitespace-nowrap pointer-events-none leading-relaxed " +
+                                "absolute top-0 z-10 bg-ink text-white rounded px-3 py-2 text-xs whitespace-nowrap pointer-events-none leading-relaxed " +
                                 (i < months.length / 2 ? "right-0" : "left-0")
                             }
                         >
@@ -76,16 +71,16 @@ function MonthlyChart({ months }) {
 
 const Ranking = ({ title, rows }) => (
     <section>
-        <h2 className="text-gray-700 font-bold text-sm mb-3">{title}</h2>
-        <ol className="flex flex-col gap-3">
+        <h2 className={sectionTitle + " mb-4"}>{title}</h2>
+        <ol className="flex flex-col gap-4">
             {rows.map(({ name, total }) => (
-                <li key={name} className="text-xs text-gray-700">
-                    <div className="flex justify-between gap-3 mb-1.5">
+                <li key={name} className="text-sm">
+                    <div className="flex justify-between gap-3 mb-2">
                         <span className="min-w-0 break-words">{name || "بدون نام"}</span>
-                        <span className="shrink-0">{formatToman(total)}</span>
+                        <span className="shrink-0 text-moss">{formatToman(total)}</span>
                     </div>
-                    <div className="h-2 bg-gray-100 rounded-l">
-                        <div className="h-2 bg-primary rounded-l" style={{ width: `${(total / (rows[0].total || 1)) * 100}%` }} />
+                    <div className="h-2 bg-sage rounded-l-full">
+                        <div className="h-2 bg-primary rounded-l-full" style={{ width: `${(total / (rows[0].total || 1)) * 100}%` }} />
                     </div>
                 </li>
             ))}
@@ -93,47 +88,86 @@ const Ranking = ({ title, rows }) => (
     </section>
 );
 
+/** Where the money of the open and paid invoices stands; each leads to its list. */
+const StatusSummary = ({ invoices }) => (
+    <ul className="grid lg:grid-cols-3 lg:gap-4">
+        {["pending", "approved", "paid"].map((status) => {
+            const own = invoices.filter((i) => i.status === status);
+            return (
+                <li key={status} className="border-b border-sage lg:border-0">
+                    <Link
+                        to={`/history?status=${status}`}
+                        className="flex lg:flex-col items-center lg:items-start gap-3 lg:gap-4 py-3.5 lg:p-5 lg:rounded-xl lg:bg-mist hover:bg-sage"
+                    >
+                        <span className={`flex items-center justify-center w-10 h-10 rounded-full shrink-0 ${statusLook(status)}`}>
+                            <StatusIcon status={status} />
+                        </span>
+                        <span className="flex-1 flex justify-between items-center gap-3 lg:block w-full">
+                            <span className="text-sm">
+                                {STATUSES[status]}
+                                <span className="text-moss text-xs mr-2">{formatNumber(own.length)} فاکتور</span>
+                            </span>
+                            <span className="font-dana font-extrabold lg:block lg:text-xl lg:mt-2">{formatToman(totalOf(own))}</span>
+                        </span>
+                    </Link>
+                </li>
+            );
+        })}
+    </ul>
+);
+
 export default function ReportsPage() {
     const { invoices } = useStore();
     const [paidOnly, setPaidOnly] = useState(false);
-    const counted = invoices.filter((i) => (paidOnly ? i.status === "paid" : i.status !== "canceled"));
+    const active = invoices.filter((i) => i.status !== "canceled");
+    const counted = paidOnly ? active.filter((i) => i.status === "paid") : active;
     const months = salesByMonth(counted, todayJalali());
-    const current = months.at(-1);
-    const open = invoices.filter((i) => i.status === "pending" || i.status === "approved");
+    const [previous, current] = salesByMonth(active, todayJalali(), 2);
+    const recent = groupByMonth(invoices, 5).flatMap((group) => group.invoices);
 
     return (
-        <>
-            <Header back textHeader="گزارش فروش" />
-            <main className="container max-w-xl flex flex-col gap-8 pt-20 pb-10">
-                {invoices.length === 0 ? (
-                    <p className="pt-12 text-center text-gray-500 text-sm">بعد از ذخیرهٔ اولین فاکتور، گزارش اینجا دیده می‌شود.</p>
-                ) : (
-                    <>
-                        <label className="flex items-center gap-2 text-sm text-gray-700 -mb-4">
-                            <input type="checkbox" className="accent-primary w-4 h-4" checked={paidOnly} onChange={(e) => setPaidOnly(e.target.checked)} />
-                            فقط فاکتورهای پرداخت‌شده
-                        </label>
-                        <div className="grid grid-cols-2 gap-3">
-                            <Tile label={`${current.name} ${toPersianDigits(current.year)}`} value={formatToman(current.total)} note={`${formatNumber(current.count)} فاکتور`} />
-                            <Tile label="کل" value={formatToman(sum(counted))} note={`${formatNumber(counted.length)} فاکتور`} />
-                            <Tile label="میانگین هر فاکتور" value={formatToman(counted.length ? Math.round(sum(counted) / counted.length) : 0)} />
-                            <Tile label="در انتظار پرداخت" value={formatToman(sum(open))} note={`${formatNumber(open.length)} فاکتور`} />
-                        </div>
-                        <section>
-                            <h2 className="text-gray-700 font-bold text-sm mb-3">شش ماه اخیر</h2>
+        <AdminShell
+            title="داشبورد"
+            figure={
+                <Figure value={formatToman(current.total)}>
+                    {formatNumber(current.count)} فاکتور در {current.name}؛ {previous.name}: {formatToman(previous.total)}
+                </Figure>
+            }
+        >
+            {invoices.length === 0 ? (
+                <Empty title="هنوز چیزی برای نمایش نیست">
+                    بعد از ذخیرهٔ اولین فاکتور، فروش شما اینجا دیده می‌شود.
+                    <br />
+                    <Link className={solidButton + " mt-4"} to="/">
+                        ساخت اولین فاکتور
+                    </Link>
+                </Empty>
+            ) : (
+                <div className="flex flex-col gap-12">
+                    <StatusSummary invoices={invoices} />
+
+                    <div className="grid gap-12 lg:grid-cols-[3fr_2fr]">
+                        <section className="min-w-0">
+                            <div className="flex justify-between items-center gap-3 mb-2">
+                                <h2 className={sectionTitle}>فروش شش ماه اخیر</h2>
+                                <label className="flex items-center gap-2 text-sm text-moss">
+                                    <input type="checkbox" className="accent-primary w-4 h-4" checked={paidOnly} onChange={(e) => setPaidOnly(e.target.checked)} />
+                                    فقط پرداخت‌شده
+                                </label>
+                            </div>
                             <MonthlyChart months={months} />
-                            <div className="flex text-[0.65rem] text-gray-600 pt-2" aria-hidden="true">
+                            <div className="flex text-xs text-moss pt-2" aria-hidden="true">
                                 {months.map((m) => (
                                     <span key={m.index} className="flex-1 text-center">
                                         {m.name}
                                     </span>
                                 ))}
                             </div>
-                            <details className="mt-4 text-xs text-gray-700">
-                                <summary className="cursor-pointer text-primary font-bold">نمایش جدول</summary>
+                            <details className="mt-5 text-sm">
+                                <summary className="cursor-pointer text-moss font-bold">نمایش جدول</summary>
                                 <table className="w-full mt-3 text-right">
                                     <thead>
-                                        <tr className="border-b">
+                                        <tr className="border-b border-sage">
                                             <th className="py-2">ماه</th>
                                             <th>تعداد</th>
                                             <th>مبلغ</th>
@@ -141,7 +175,7 @@ export default function ReportsPage() {
                                     </thead>
                                     <tbody>
                                         {months.map((m) => (
-                                            <tr key={m.index} className="border-b border-gray-100">
+                                            <tr key={m.index} className="border-b border-sage">
                                                 <td className="py-2">
                                                     {m.name} {toPersianDigits(m.year)}
                                                 </td>
@@ -154,14 +188,26 @@ export default function ReportsPage() {
                             </details>
                         </section>
                         {counted.length > 0 && (
-                            <>
-                                <Ranking title="پرفروش‌ترین محصولات" rows={topProducts(counted)} />
-                                <Ranking title="مشتری‌های برتر" rows={topCustomers(counted)} />
-                            </>
+                            <div className="flex flex-col gap-10 min-w-0">
+                                <Ranking title="پرفروش‌ترین محصولات" rows={topProducts(counted, 4)} />
+                                <Ranking title="مشتری‌های برتر" rows={topCustomers(counted, 4)} />
+                            </div>
                         )}
-                    </>
-                )}
-            </main>
-        </>
+                    </div>
+
+                    <section>
+                        <div className="flex justify-between items-baseline pb-2 border-b-2 border-primary lg:px-3">
+                            <h2 className={sectionTitle}>آخرین فاکتورها</h2>
+                            <Link to="/history" className="text-sm text-moss font-bold underline underline-offset-4">
+                                همه فاکتورها
+                            </Link>
+                        </div>
+                        {recent.map((invoice) => (
+                            <InvoiceRow key={invoice.id} invoice={invoice} to={`/history?invoice=${invoice.id}`} />
+                        ))}
+                    </section>
+                </div>
+            )}
+        </AdminShell>
     );
 }

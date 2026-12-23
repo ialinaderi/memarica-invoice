@@ -1,5 +1,8 @@
+import { faDownload, faRotateLeft, faTable } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRef, useState } from "react";
-import Header from "../components/Header";
+import { quietButton, solidButton } from "../components/admin";
+import AdminShell from "../components/AdminShell";
 import Input, { DecimalInput, TextArea } from "../components/Input";
 import { cleanNumber, formatNumber, parseNumber } from "../lib/digits";
 import { DEFAULT_SETTINGS, STATUSES } from "../lib/invoice";
@@ -9,7 +12,15 @@ import { toCsv } from "../lib/reports";
 import { exportBackup, getState, importBackup, saveSettings, useStore } from "../store";
 import { showToast } from "../toast";
 
-const outline = "rounded-md bg-white text-primary border border-primary px-4 py-2.5 text-sm";
+const Section = ({ title, text, children }) => (
+    <section className="grid gap-5 lg:grid-cols-[16rem_1fr] lg:gap-12 py-8 first:pt-0 border-b border-sage last:border-0">
+        <div>
+            <h2 className="font-dana font-extrabold text-lg">{title}</h2>
+            <p className="text-sm text-moss leading-relaxed mt-1.5">{text}</p>
+        </div>
+        <div className="flex flex-col gap-5 max-w-xl min-w-0">{children}</div>
+    </section>
+);
 
 export default function SettingsPage() {
     const { settings } = useStore();
@@ -17,6 +28,7 @@ export default function SettingsPage() {
     const [taxError, setTaxError] = useState("");
     const fileInput = useRef(null);
     const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
+    const changed = Object.keys(form).some((key) => form[key] !== settings[key]);
     const stamp = todayJalali().replaceAll("/", "-");
 
     function submit(e) {
@@ -47,19 +59,17 @@ export default function SettingsPage() {
     }
 
     return (
-        <>
-            <Header back textHeader="تنظیمات و پشتیبان" />
-            <main className="container max-w-xl flex flex-col gap-10 pt-20 pb-10">
-                <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-                    <h2 className="text-gray-700 font-bold">اطلاعات فروشگاه</h2>
-                    <p className="text-xs text-gray-500 -mt-2">اگر پر شوند، پایین صفحهٔ PDF چاپ می‌شوند.</p>
+        <AdminShell title="تنظیمات" figure={<p className="text-sm">اطلاعات چاپی، شماره‌گذاری و پشتیبان</p>}>
+            <form onSubmit={submit} noValidate>
+                <Section title="اطلاعات فروشگاه" text="هر کدام را پر کنید، پایین صفحهٔ PDF چاپ می‌شود.">
                     <div className="flex gap-4">
                         <Input className="flex-1 min-w-0" id="phone" type="tel" ltr label="تلفن" value={form.phone} onChange={set("phone")} />
                         <Input className="flex-1 min-w-0" id="website" ltr label="سایت یا اینستاگرام" value={form.website} onChange={set("website")} />
                     </div>
                     <Input id="address" label="آدرس" value={form.address} onChange={set("address")} />
+                </Section>
 
-                    <h2 className="text-gray-700 font-bold mt-4">فاکتور</h2>
+                <Section title="شماره و مالیات" text="شمارهٔ فاکتورها هر ماه از این عدد شروع می‌شود. مالیات در هر فاکتور قابل تغییر است.">
                     <div className="flex gap-4">
                         <Input
                             className="flex-1 min-w-0"
@@ -75,72 +85,80 @@ export default function SettingsPage() {
                         <DecimalInput
                             className="flex-1 min-w-0"
                             id="taxPercent"
-                            label="مالیات پیش‌فرض (درصد)"
+                            label="مالیات (درصد)"
                             placeholder="0"
                             value={form.taxPercent}
                             error={taxError}
                             onChange={(taxPercent) => setForm((f) => ({ ...f, taxPercent }))}
                         />
                     </div>
-                    <TextArea id="terms" rows={6} label="شرایط فروش (هر خط یک مورد)" value={form.terms} onChange={set("terms")} />
+                </Section>
+
+                <Section title="متن فاکتور" text="شرایط فروش در ستون کناری PDF چاپ می‌شود. هر خط یک مورد است.">
+                    <TextArea id="terms" rows={6} label="شرایط فروش" value={form.terms} onChange={set("terms")} />
                     {form.terms !== DEFAULT_SETTINGS.terms && (
                         <button
                             type="button"
-                            className="text-primary text-xs font-bold w-fit"
+                            className="text-moss text-sm font-bold underline underline-offset-4 w-fit"
                             onClick={() => setForm((f) => ({ ...f, terms: DEFAULT_SETTINGS.terms }))}
                         >
                             بازگشت به متن پیش‌فرض
                         </button>
                     )}
-                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                    <label className="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
                             className="accent-primary w-4 h-4"
                             checked={form.amountInWords}
                             onChange={(e) => setForm((f) => ({ ...f, amountInWords: e.target.checked }))}
                         />
-                        چاپ مبلغ به حروف در PDF
+                        چاپ مبلغ به حروف
                     </label>
-                    <button type="submit" className="rounded-md w-fit bg-primary px-5 py-2.5 text-sm font-semibold text-white">
+                </Section>
+
+                {/* Stays in reach while there is something to save. */}
+                <div className={changed ? "sticky bottom-20 lg:bottom-6 z-10 flex justify-end py-4" : "flex justify-end py-4"}>
+                    <button type="submit" disabled={!changed} className={solidButton + " w-full lg:w-auto"}>
                         ذخیره تنظیمات
                     </button>
-                </form>
+                </div>
+            </form>
 
-                <section className="flex flex-col gap-4">
-                    <h2 className="text-gray-700 font-bold">پشتیبان‌گیری</h2>
-                    <p className="text-xs text-gray-500 leading-relaxed -mt-2">
-                        اطلاعات فقط روی همین دستگاه ذخیره می‌شود. مرتب نسخهٔ پشتیبان بگیرید و جای دیگری نگه دارید.
-                        بازیابی، فاکتورهای فعلی را پاک نمی‌کند و فقط موارد جدید را اضافه می‌کند.
-                    </p>
-                    <div className="flex flex-wrap gap-3">
-                        <button
-                            type="button"
-                            className={outline}
-                            onClick={() =>
-                                downloadFile(new Blob([exportBackup()], { type: "application/json" }), `memarica-backup-${stamp}.json`)
-                            }
-                        >
-                            دریافت پشتیبان
-                        </button>
-                        <button type="button" className={outline} onClick={() => fileInput.current.click()}>
-                            بازیابی از فایل
-                        </button>
-                        <button
-                            type="button"
-                            className={outline}
-                            onClick={() =>
-                                downloadFile(
-                                    new Blob([toCsv(getState().invoices, STATUSES)], { type: "text/csv" }),
-                                    `memarica-invoices-${stamp}.csv`
-                                )
-                            }
-                        >
-                            خروجی اکسل (CSV)
-                        </button>
-                        <input ref={fileInput} type="file" accept=".json,application/json" aria-label="فایل پشتیبان" className="hidden" onChange={restore} />
-                    </div>
-                </section>
-            </main>
-        </>
+            <Section
+                title="پشتیبان‌گیری"
+                text="اطلاعات فقط روی همین دستگاه است. مرتب پشتیبان بگیرید و جای دیگری نگه دارید. بازیابی، فاکتورهای فعلی را پاک نمی‌کند."
+            >
+                <div className="flex flex-col lg:flex-row lg:flex-wrap gap-3">
+                    <button
+                        type="button"
+                        className={quietButton}
+                        onClick={() =>
+                            downloadFile(new Blob([exportBackup()], { type: "application/json" }), `memarica-backup-${stamp}.json`)
+                        }
+                    >
+                        <FontAwesomeIcon icon={faDownload} />
+                        دریافت پشتیبان
+                    </button>
+                    <button type="button" className={quietButton} onClick={() => fileInput.current.click()}>
+                        <FontAwesomeIcon icon={faRotateLeft} />
+                        بازیابی از فایل
+                    </button>
+                    <button
+                        type="button"
+                        className={quietButton}
+                        onClick={() =>
+                            downloadFile(
+                                new Blob([toCsv(getState().invoices, STATUSES)], { type: "text/csv" }),
+                                `memarica-invoices-${stamp}.csv`
+                            )
+                        }
+                    >
+                        <FontAwesomeIcon icon={faTable} />
+                        خروجی اکسل (CSV)
+                    </button>
+                    <input ref={fileInput} type="file" accept=".json,application/json" aria-label="فایل پشتیبان" className="hidden" onChange={restore} />
+                </div>
+            </Section>
+        </AdminShell>
     );
 }

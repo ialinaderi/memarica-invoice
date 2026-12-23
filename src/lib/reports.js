@@ -1,7 +1,37 @@
 import { computeTotals, itemTotal } from "./invoice";
+import { toPersianDigits } from "./digits";
 import { MONTHS, parseJalali } from "./jalali";
 
 const monthIndex = ({ year, month }) => year * 12 + month - 1;
+
+/** Sum of invoices; canceled ones do not count. */
+export const totalOf = (invoices) =>
+    invoices.reduce((sum, i) => (i.status === "canceled" ? sum : sum + computeTotals(i).total), 0);
+
+/**
+ * Newest first, under a heading for each month. Only the first `limit` are
+ * listed, but the total of a month always covers all of its invoices.
+ */
+export function groupByMonth(invoices, limit = Infinity) {
+    const dated = invoices.map((invoice) => {
+        const date = parseJalali(invoice.date);
+        return { invoice, date, order: date ? monthIndex(date) * 31 + date.day : -1 };
+    });
+    dated.sort((a, b) => b.order - a.order || b.invoice.createdAt - a.invoice.createdAt);
+
+    const groups = new Map();
+    dated.forEach(({ invoice, date }, position) => {
+        const key = date ? monthIndex(date) : "none";
+        if (!groups.has(key)) {
+            if (position >= limit) return;
+            const label = date ? `${MONTHS[date.month - 1]} ${toPersianDigits(date.year)}` : "بدون تاریخ";
+            groups.set(key, { key, label, invoices: [], all: [] });
+        }
+        groups.get(key).all.push(invoice);
+        if (position < limit) groups.get(key).invoices.push(invoice);
+    });
+    return [...groups.values()].map(({ all, ...group }) => ({ ...group, total: totalOf(all) }));
+}
 
 /** Sales of the last `count` months, oldest first, including empty months. */
 export function salesByMonth(invoices, today, count = 6) {

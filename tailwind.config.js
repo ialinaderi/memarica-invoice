@@ -5,6 +5,15 @@ export default {
         extend: {
             colors: {
                 primary: "#6D7C69",
+                // The rest of the invoice's palette, for the admin pages.
+                moss: "#4A5747",
+                ink: "#262C24",
+                sage: "#E1E7DF",
+                mist: "#F4F6F3",
+            },
+            fontFamily: {
+                dana: ["Dana", "IRANSansX", "sans-serif"],
+                iran: ["IRANSansX", "sans-serif"],
             },
         },
         container: {

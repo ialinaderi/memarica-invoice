@@ -3,7 +3,7 @@ import { cleanNumber, groupDigits, numberToWords, parseNumber } from "../lib/dig
 import { computeTotals, newItem, nextInvoiceNumber, validateInvoice } from "../lib/invoice";
 import { parseJalali, todayJalali } from "../lib/jalali";
 import { paginate } from "../lib/pagination";
-import { salesByMonth, toCsv, topProducts } from "../lib/reports";
+import { groupByMonth, salesByMonth, toCsv, topProducts } from "../lib/reports";
 import { matches } from "../lib/search";
 
 const invoice = (values) => ({
@@ -109,6 +109,20 @@ describe("reports", () => {
             [1404, "اسفند", 2500],
             [1405, "فروردین", 2500],
         ]);
+    });
+    it("lists newest first per month, with full month totals", () => {
+        const groups = groupByMonth(
+            [
+                invoice({ id: "old", date: "1405/9/30" }),
+                invoice({ id: "early", date: "1405/10/2" }),
+                invoice({ id: "late", date: "1405/10/12" }),
+                invoice({ id: "canceled", date: "1405/10/1", status: "canceled" }),
+            ],
+            1
+        );
+        expect(groups).toHaveLength(1);
+        expect(groups[0]).toMatchObject({ label: "دی ۱۴۰۵", total: 5000 });
+        expect(groups[0].invoices.map((i) => i.id)).toEqual(["late"]);
     });
     it("ranks products", () =>
         expect(topProducts([invoice(), invoice()])).toEqual([{ name: "ترمووود", total: 5000 }]));

@@ -1,15 +1,31 @@
+import { useMemo } from "react";
 import Input, { MoneyInput, Select } from "../components/Input";
 import ListPage from "../components/ListPage";
-import { formatToman, parseNumber } from "../lib/digits";
+import { formatNumber, formatToman, parseNumber } from "../lib/digits";
 import { UNITS } from "../lib/invoice";
 import { deleteProduct, saveProduct, useStore } from "../store";
 
+const keyOf = ({ productName, brand, unit }) => JSON.stringify([productName, brand, unit]);
+
 export default function ProductsPage() {
-    const { products } = useStore();
+    const { products, invoices } = useStore();
+    const sold = useMemo(() => {
+        const amounts = new Map();
+        for (const invoice of invoices) {
+            if (invoice.status === "canceled") continue;
+            for (const item of invoice.items)
+                amounts.set(keyOf(item), (amounts.get(keyOf(item)) ?? 0) + (parseNumber(item.quantity) ?? 0));
+        }
+        return amounts;
+    }, [invoices]);
+
     return (
         <ListPage
             title="محصولات"
             addLabel="افزودن محصول"
+            countLabel="محصول"
+            searchPlaceholder="نام یا برند"
+            emptyTitle="هنوز محصولی ندارید"
             emptyText="با ذخیرهٔ هر فاکتور، محصولات آن با آخرین قیمت به این فهرست اضافه می‌شوند."
             entries={products}
             blank={() => ({ productName: "", brand: "", price: "", unit: UNITS[0] })}
@@ -18,15 +34,19 @@ export default function ProductsPage() {
             onSave={saveProduct}
             onDelete={deleteProduct}
             renderEntry={(product) => (
-                <div className="flex flex-col gap-1.5">
-                    <p className="font-bold">
-                        {product.productName}
-                        {product.brand && <span className="font-normal"> - {product.brand}</span>}
-                    </p>
-                    <p className="text-xs">
-                        {product.price ? `هر ${product.unit}: ${formatToman(parseNumber(product.price))}` : "بدون قیمت"}
-                    </p>
-                </div>
+                <span className="grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_10rem_12rem_12rem] items-center gap-x-4 gap-y-1.5">
+                    <span className="font-bold min-w-0 break-words">{product.productName}</span>
+                    <span className="text-left lg:order-last">
+                        <span className="block font-dana font-extrabold">
+                            {product.price ? formatToman(parseNumber(product.price)) : "بدون قیمت"}
+                        </span>
+                        <span className="block text-xs text-moss mt-1">هر {product.unit}</span>
+                    </span>
+                    <span className="text-sm text-moss">{product.brand}</span>
+                    <span className="text-xs text-moss text-left lg:text-right">
+                        {sold.has(keyOf(product)) && `${formatNumber(sold.get(keyOf(product)))} ${product.unit} در فاکتورها`}
+                    </span>
+                </span>
             )}
             renderFields={(values, set, error) => (
                 <>

@@ -126,14 +126,33 @@ it("finds, deletes and restores an invoice in the history", async () => {
     await createInvoice("Ali", [["AAA", "10", "1"]]);
     await createInvoice("Reza", [["BBB", "10", "1"]]);
     open("/history");
-    expect(screen.getAllByTestId("history-card")).toHaveLength(2);
+    expect(screen.getAllByTestId("invoice-row")).toHaveLength(2);
     await userEvent.type(screen.getByLabelText("جستجو"), "bbb");
-    const card = screen.getByTestId("history-card");
-    expect(within(card).getByText("آقای Reza")).toBeVisible();
-    await userEvent.click(within(card).getByRole("button", { name: "حذف" }));
+    await userEvent.click(screen.getByTestId("invoice-row"));
+    const sheet = within(screen.getByRole("dialog", { name: "آقای Reza" }));
+    await userEvent.click(sheet.getByRole("radio", { name: "پرداخت شده" }));
+    expect(getState().invoices[1].status).toBe("paid");
+    await userEvent.click(sheet.getByRole("button", { name: "حذف" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(getState().invoices).toHaveLength(1);
     await click("بازگردانی");
     await waitFor(() => expect(getState().invoices).toHaveLength(2));
+});
+
+it("edits and adds customers", async () => {
+    await createInvoice("Ali", [["AAA", "10", "1"]]);
+    open("/customers");
+    await userEvent.click(screen.getByRole("button", { name: /آقای Ali/ }));
+    await userEvent.type(screen.getByLabelText("تلفن"), "۰۹۱۲");
+    await click("ذخیره");
+    expect(getState().customers).toMatchObject([{ name: "Ali", phone: "0912" }]);
+
+    await click("افزودن مشتری");
+    await click("ذخیره");
+    expect(screen.getByText("این قسمت را کامل کنید")).toBeVisible();
+    await userEvent.type(screen.getByLabelText("نام و نام خانوادگی"), "Reza");
+    await click("ذخیره");
+    expect(getState().customers).toHaveLength(2);
 });
 
 it.each(["/history", "/customers", "/products", "/reports", "/settings", "/nowhere"])(

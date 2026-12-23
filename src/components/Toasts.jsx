@@ -1,11 +1,26 @@
+import { useEffect, useRef } from "react";
 import { dismissToast, useToasts } from "../toast";
+
+const canPopover = "showPopover" in HTMLElement.prototype;
 
 export default function Toasts() {
     const toasts = useToasts();
+    const ref = useRef(null);
+
+    // Shown again on every change, so it lands above an open dialog.
+    useEffect(() => {
+        const box = ref.current;
+        if (!canPopover) return;
+        if (box.matches(":popover-open")) box.hidePopover();
+        if (toasts.length) box.showPopover();
+    }, [toasts]);
+
     return (
         <div
+            ref={ref}
             role="status"
-            className="fixed top-16 inset-x-0 z-40 flex flex-col items-center gap-2 px-4 pointer-events-none"
+            popover={canPopover ? "manual" : undefined}
+            className="fixed top-16 bottom-auto inset-x-0 w-full h-auto m-0 border-0 bg-transparent overflow-visible z-40 toasts flex-col items-center gap-2 px-4 py-0 pointer-events-none"
         >
             {toasts.map(({ id, message, action, error }) => (
                 <div

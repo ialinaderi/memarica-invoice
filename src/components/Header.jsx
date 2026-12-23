@@ -1,26 +1,13 @@
 import {
     faArrowLeft,
     faBars,
-    faBoxOpen,
-    faChartColumn,
-    faFileInvoice,
-    faGear,
     faHistory,
-    faUsers,
     faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-
-const LINKS = [
-    { to: "/", icon: faFileInvoice, label: "صدور پیش‌فاکتور" },
-    { to: "/history", icon: faHistory, label: "تاریخچه فاکتورها" },
-    { to: "/customers", icon: faUsers, label: "مشتری‌ها" },
-    { to: "/products", icon: faBoxOpen, label: "محصولات" },
-    { to: "/reports", icon: faChartColumn, label: "گزارش فروش" },
-    { to: "/settings", icon: faGear, label: "تنظیمات و پشتیبان" },
-];
+import { ADMIN_LINKS, NEW_INVOICE } from "./nav";
 
 function Menu({ side, onClose }) {
     useEffect(() => {
@@ -42,7 +29,7 @@ function Menu({ side, onClose }) {
                         <FontAwesomeIcon className="text-primary text-xl flex" icon={faXmark} />
                     </button>
                 </div>
-                {LINKS.map(({ to, icon, label }) => (
+                {[NEW_INVOICE, ...ADMIN_LINKS].map(({ to, icon, label }) => (
                     <NavLink
                         key={to}
                         to={to}

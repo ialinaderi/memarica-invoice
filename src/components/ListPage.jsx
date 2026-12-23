@@ -1,45 +1,55 @@
-import { faEdit, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState } from "react";
+import { formatNumber } from "../lib/digits";
 import { matches } from "../lib/search";
 import { showToast, trySave } from "../toast";
-import Header from "./Header";
-import Input from "./Input";
+import { Empty, quietButton, SearchBox, solidButton } from "./admin";
+import AdminShell from "./AdminShell";
+import Sheet from "./Sheet";
 
-function Editor({ entry, nameField, renderFields, onSave, onClose }) {
+function Editor({ title, entry, nameField, renderFields, onSave, onDelete, onClose }) {
     const [values, setValues] = useState(entry);
     const [error, setError] = useState("");
     const set = (changes) => setValues((v) => ({ ...v, ...changes }));
+
+    function submit(e) {
+        e.preventDefault();
+        if (!values[nameField].trim()) return setError("این قسمت را کامل کنید");
+        const saved = trySave(() => {
+            onSave(values);
+            return true;
+        });
+        if (saved) onClose();
+    }
+
     return (
-        <form
-            className="bg-gray-100 border border-primary rounded-lg p-5 flex flex-col gap-4"
-            onSubmit={(e) => {
-                e.preventDefault();
-                if (!values[nameField].trim()) return setError("این قسمت را کامل کنید");
-                const done = trySave(() => {
-                    onSave(values);
-                    return true;
-                });
-                if (done) onClose();
-            }}
-        >
-            {renderFields(values, set, error)}
-            <div className="flex gap-2">
-                <button type="submit" className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-white">
-                    ذخیره
-                </button>
-                <button type="button" className="px-5 py-2.5 text-sm text-gray-600" onClick={onClose}>
-                    انصراف
-                </button>
-            </div>
-        </form>
+        <Sheet title={title} onClose={onClose}>
+            <form className="px-5 lg:px-7 py-6 flex flex-col gap-5 flex-1" onSubmit={submit} noValidate>
+                {renderFields(values, set, error)}
+                <div className="mt-auto pt-4 flex gap-3">
+                    <button type="submit" className={solidButton + " flex-1"}>
+                        ذخیره
+                    </button>
+                    {onDelete && (
+                        <button type="button" className={quietButton} onClick={onDelete}>
+                            <FontAwesomeIcon icon={faTrash} />
+                            حذف
+                        </button>
+                    )}
+                </div>
+            </form>
+        </Sheet>
     );
 }
 
-/** A searchable list whose entries can be added, edited and deleted in place. */
+/** A searchable list; choosing an entry opens it for editing. */
 export default function ListPage({
     title,
     addLabel,
+    countLabel,
+    searchPlaceholder,
+    emptyTitle,
     emptyText,
     entries,
     blank,
@@ -51,59 +61,72 @@ export default function ListPage({
     onDelete,
 }) {
     const [query, setQuery] = useState("");
+    // null, or { entry, isNew }
     const [editing, setEditing] = useState(null);
     const found = entries.filter((entry) => matches(query, searchFields.map((f) => entry[f])));
-    const editorProps = { nameField, renderFields, onSave, onClose: () => setEditing(null) };
 
     function remove(entry) {
         const undo = trySave(() => onDelete(entry.id));
-        if (undo)
-            showToast(`«${entry[nameField]}» حذف شد`, {
-                action: { label: "بازگردانی", run: () => trySave(undo) },
-            });
+        if (!undo) return;
+        setEditing(null);
+        showToast(`«${entry[nameField]}» حذف شد`, {
+            action: { label: "بازگردانی", run: () => trySave(undo) },
+        });
     }
 
     return (
-        <>
-            <Header back textHeader={title} />
-            <main className="container max-w-xl flex flex-col gap-4 pt-20 pb-10">
-                {entries.length > 0 && (
-                    <Input id="search" type="search" label="جستجو" value={query} onChange={(e) => setQuery(e.target.value)} />
-                )}
-                {editing === "new" ? (
-                    <Editor entry={blank()} {...editorProps} />
-                ) : (
-                    <button
-                        type="button"
-                        className="rounded-md w-fit bg-white text-primary border border-primary px-4 py-2 text-xs"
-                        onClick={() => setEditing("new")}
-                    >
-                        + {addLabel}
-                    </button>
-                )}
-                {found.length === 0 && (
-                    <p className="py-8 text-center text-gray-500 text-sm leading-loose">
-                        {entries.length ? "موردی پیدا نشد." : emptyText}
-                    </p>
-                )}
-                {found.map((entry) =>
-                    editing === entry.id ? (
-                        <Editor key={entry.id} entry={entry} {...editorProps} />
-                    ) : (
-                        <div key={entry.id} className="bg-gray-100 border rounded-lg p-4 flex justify-between gap-3">
-                            <div className="min-w-0 break-words text-sm text-gray-700">{renderEntry(entry)}</div>
-                            <div className="flex shrink-0 gap-1 text-gray-500 items-start">
-                                <button type="button" className="p-2" aria-label={`ویرایش ${entry[nameField]}`} onClick={() => setEditing(entry.id)}>
-                                    <FontAwesomeIcon icon={faEdit} />
+        <AdminShell
+            title={title}
+            figure={
+                <p className="text-sm">
+                    {formatNumber(entries.length)} {countLabel}
+                </p>
+            }
+            action={
+                <button
+                    type="button"
+                    className={solidButton + " w-full lg:w-auto"}
+                    onClick={() => setEditing({ entry: blank(), isNew: true })}
+                >
+                    <FontAwesomeIcon icon={faPlus} />
+                    {addLabel}
+                </button>
+            }
+        >
+            {entries.length === 0 ? (
+                <Empty title={emptyTitle}>{emptyText}</Empty>
+            ) : (
+                <>
+                    <div className="lg:w-80 mb-4">
+                        <SearchBox value={query} onChange={setQuery} placeholder={searchPlaceholder} />
+                    </div>
+                    {found.length === 0 && <Empty title="موردی با این مشخصات پیدا نشد" />}
+                    <ul>
+                        {found.map((entry) => (
+                            <li key={entry.id} className="border-b border-sage">
+                                <button
+                                    type="button"
+                                    className="w-full text-right py-4 lg:px-3 hover:bg-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                    onClick={() => setEditing({ entry })}
+                                >
+                                    {renderEntry(entry)}
                                 </button>
-                                <button type="button" className="p-2" aria-label={`حذف ${entry[nameField]}`} onClick={() => remove(entry)}>
-                                    <FontAwesomeIcon icon={faTrash} />
-                                </button>
-                            </div>
-                        </div>
-                    )
-                )}
-            </main>
-        </>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+            {editing && (
+                <Editor
+                    title={editing.isNew ? addLabel : editing.entry[nameField]}
+                    entry={editing.entry}
+                    nameField={nameField}
+                    renderFields={(...args) => renderFields(...args, editing.entry)}
+                    onSave={onSave}
+                    onDelete={editing.isNew ? null : () => remove(editing.entry)}
+                    onClose={() => setEditing(null)}
+                />
+            )}
+        </AdminShell>
     );
 }
