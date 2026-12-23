@@ -12,7 +12,7 @@ import { todayJalali } from "../lib/jalali";
 import { downloadFile } from "../lib/pdf";
 import { toCsv } from "../lib/reports";
 import { exportBackup, getState, importBackup, saveSettings, useStore } from "../store";
-import { showToast } from "../toast";
+import { clearToasts, showToast } from "../toast";
 
 const Section = ({ title, text, children }) => (
     <section className="grid gap-5 lg:grid-cols-[16rem_1fr] lg:gap-12 py-8 first:pt-0 border-b border-sage last:border-0">
@@ -43,9 +43,12 @@ export default function SettingsPage() {
         if (form.sheba && !isValidSheba(form.sheba))
             problems.sheba = "شماره شبا درست نیست. ۲۴ رقم بعد از IR را دوباره بررسی کنید.";
         setErrors(problems);
+        clearToasts();
         const [first] = Object.keys(problems);
         if (first) {
-            document.getElementById(first).focus();
+            const input = document.getElementById(first);
+            input.focus({ preventScroll: true });
+            input.scrollIntoView?.({ block: "center", behavior: "smooth" });
             return showToast(problems[first], { error: true });
         }
         try {
