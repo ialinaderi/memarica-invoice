@@ -179,6 +179,24 @@ it("edits and adds customers", async () => {
     expect(getState().customers).toHaveLength(2);
 });
 
+it("saves payment details, but not a mistyped sheba", async () => {
+    open("/settings");
+    const thanks = screen.getByLabelText("متن زیر مجموع کل");
+    await userEvent.clear(thanks);
+    await userEvent.type(thanks, "سپاس");
+    const sheba = screen.getByLabelText("شماره شبا");
+    await userEvent.type(sheba, "۰۶۲۹۶۰۰۰۰۰۰۰۱۰۰۳۲۴۲۰۰۰۰۲");
+    await click("ذخیره تنظیمات");
+    expect(getState().settings.sheba).toBe("");
+    await userEvent.clear(sheba);
+    await userEvent.type(sheba, "۰۶۲۹۶۰۰۰۰۰۰۰۱۰۰۳۲۴۲۰۰۰۰۱");
+    await click("ذخیره تنظیمات");
+    expect(getState().settings).toMatchObject({
+        thanks: "سپاس",
+        sheba: "IR06 2960 0000 0010 0324 2000 01",
+    });
+});
+
 it.each(["/history", "/customers", "/products", "/reports", "/settings", "/nowhere"])(
     "opens %s without any data",
     (path) => {

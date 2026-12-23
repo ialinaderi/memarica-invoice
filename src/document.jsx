@@ -1,7 +1,8 @@
 import { Document, Font, Page, StyleSheet, View } from "@react-pdf/renderer";
 import { toPersianDigits } from "./lib/digits";
+import { paymentLines } from "./lib/bank";
 import { computeTotals } from "./lib/invoice";
-import { countLines, EXTRA_LINE_HEIGHT, paginate, sidebarHeight } from "./lib/pagination";
+import { countLines, EXTRA_LINE_HEIGHT, paginate, PAYMENT_LINE_HEIGHT, sidebarHeight } from "./lib/pagination";
 import Footer from "./templates/modern/footer";
 import Header from "./templates/modern/header";
 import Main from "./templates/modern/main";
@@ -52,12 +53,18 @@ export default function InvoiceDocument({ invoice, settings }) {
     if (extraLines.length) extraLines.unshift({ label: "جمع محصولات", value: money(totals.subtotal) });
 
     const notes = lines(invoice.notes);
+    const thanks = lines(settings.thanks);
+    // The design already has room for one line of thanks.
+    const thanksLines = thanks.reduce((sum, line) => sum + countLines(line, 45), 0);
+    const payment = paymentLines(settings);
     const smallLines =
         notes.reduce((sum, line) => sum + countLines(line, 55), 0) +
         (settings.amountInWords ? 2 : 0);
     const terms = lines(settings.terms);
     const pages = paginate(invoice.items, {
-        reserved: extraLines.length * EXTRA_LINE_HEIGHT + smallLines * 18,
+        reserved: extraLines.length * EXTRA_LINE_HEIGHT + smallLines * 18 +
+            Math.max(0, thanksLines - 1) * 20 +
+            (payment.length ? payment.length * PAYMENT_LINE_HEIGHT + 8 : 0),
         sidebar: sidebarHeight(invoice, terms),
     });
     const contact = [settings.phone, settings.website, settings.address]
@@ -81,6 +88,8 @@ export default function InvoiceDocument({ invoice, settings }) {
                                     firstRow={start}
                                     totals={index === pages.length - 1 ? totals : null}
                                     extraLines={extraLines}
+                                    thanks={thanks}
+                                    payment={payment}
                                     notes={notes}
                                     amountInWords={settings.amountInWords}
                                 />

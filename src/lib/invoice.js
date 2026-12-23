@@ -42,6 +42,12 @@ export const DEFAULT_SETTINGS = {
     taxPercent: "",
     firstNumber: "40",
     amountInWords: false,
+    thanks: "از اینکه معماریکا را انتخاب کردید متشکریم!",
+    accountOwner: "",
+    bankName: "",
+    cardNumber: "",
+    accountNumber: "",
+    sheba: "",
 };
 
 export const newId = () =>

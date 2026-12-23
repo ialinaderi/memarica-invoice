@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cleanNumber, groupDigits, numberToWords, parseNumber } from "../lib/digits";
 import { computeTotals, newItem, nextInvoiceNumber, validateInvoice } from "../lib/invoice";
 import { firstWeekday, parseJalali, todayJalali } from "../lib/jalali";
+import { formatSheba, isValidCard, isValidSheba, paymentLines } from "../lib/bank";
 import { paginate } from "../lib/pagination";
 import { groupByMonth, salesByMonth, toCsv, topProducts } from "../lib/reports";
 import { matches } from "../lib/search";
@@ -140,4 +141,22 @@ describe("reports", () => {
 it("search ignores Arabic letters, half-spaces and digit style", () => {
     expect(matches("علي ۴۰", ["علی نادری", "05-10-40"])).toBe(true);
     expect(matches("رضا", ["علی نادری"])).toBe(false);
+});
+
+describe("bank details", () => {
+    it("catches a mistyped card or sheba number", () => {
+        expect(isValidCard("6037 9911 1111 1115")).toBe(false);
+        expect(isValidCard("۴۱۱۱ ۱۱۱۱ ۱۱۱۱ ۱۱۱۱")).toBe(true);
+        expect(isValidCard("4111 1111 1111 1112")).toBe(false);
+        expect(isValidSheba("IR06 2960 0000 0010 0324 2000 01")).toBe(true);
+        expect(isValidSheba("062960000000100324200010")).toBe(false);
+    });
+    it("prints only what is filled in", () => {
+        expect(formatSheba("062960000000100324200001")).toBe("IR06 2960 0000 0010 0324 2000 01");
+        const empty = { accountOwner: "", bankName: " ", cardNumber: "", accountNumber: "", sheba: "" };
+        expect(paymentLines(empty)).toEqual([]);
+        expect(paymentLines({ ...empty, cardNumber: "4111111111111111" })).toMatchObject([
+            { label: "شماره کارت", value: "4111 1111 1111 1111" },
+        ]);
+    });
 });
