@@ -53,13 +53,21 @@ function MonthlyChart({ months }) {
                             {formatNumber(m.count)} فاکتور
                         </span>
                     ) : null}
-                    {i === highest && active === null && (
-                        <span className="text-[0.65rem] text-gray-700 mb-1 whitespace-nowrap">{compact(m.total)}</span>
-                    )}
                     <span
-                        className={"w-6 max-w-[70%] rounded-t bg-primary " + (active !== null && active !== i ? "opacity-50" : "")}
+                        data-testid="bar"
+                        className={
+                            "relative shrink-0 w-6 max-w-[70%] rounded-t bg-primary " +
+                            (active !== null && active !== i ? "opacity-50" : "")
+                        }
                         style={{ height: `${(m.total / max) * 100}%` }}
-                    />
+                    >
+                        {/* Outside the flow, so it cannot squeeze the bar. */}
+                        {i === highest && active === null && (
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-[0.65rem] text-gray-700 whitespace-nowrap">
+                                {compact(m.total)}
+                            </span>
+                        )}
+                    </span>
                 </button>
             ))}
         </div>
