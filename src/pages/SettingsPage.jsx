@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { quietButton, solidButton } from "../components/admin";
 import AdminShell from "../components/AdminShell";
 import Input, { DecimalInput, TextArea } from "../components/Input";
+import { formatCard, formatSheba, isValidCard, isValidSheba } from "../lib/bank";
 import { cleanNumber, formatNumber, parseNumber } from "../lib/digits";
 import { DEFAULT_SETTINGS, STATUSES } from "../lib/invoice";
 import { install, isInstalled, isIos, useInstallOffer } from "../lib/install";
@@ -26,7 +27,7 @@ const Section = ({ title, text, children }) => (
 export default function SettingsPage() {
     const { settings } = useStore();
     const [form, setForm] = useState(settings);
-    const [taxError, setTaxError] = useState("");
+    const [errors, setErrors] = useState({});
     const installOffer = useInstallOffer();
     const fileInput = useRef(null);
     const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
@@ -35,8 +36,18 @@ export default function SettingsPage() {
 
     function submit(e) {
         e.preventDefault();
-        if (parseNumber(form.taxPercent) > 100) return setTaxError("بیشتر از ۱۰۰ درصد نمی‌شود");
-        setTaxError("");
+        const problems = {};
+        if (parseNumber(form.taxPercent) > 100) problems.taxPercent = "بیشتر از ۱۰۰ درصد نمی‌شود";
+        if (form.cardNumber && !isValidCard(form.cardNumber))
+            problems.cardNumber = "شماره کارت درست نیست. ۱۶ رقم آن را دوباره بررسی کنید.";
+        if (form.sheba && !isValidSheba(form.sheba))
+            problems.sheba = "شماره شبا درست نیست. ۲۴ رقم بعد از IR را دوباره بررسی کنید.";
+        setErrors(problems);
+        const [first] = Object.keys(problems);
+        if (first) {
+            document.getElementById(first).focus();
+            return showToast(problems[first], { error: true });
+        }
         try {
             saveSettings(form);
             showToast("تنظیمات ذخیره شد");
@@ -106,13 +117,48 @@ export default function SettingsPage() {
                             label="مالیات (درصد)"
                             placeholder="0"
                             value={form.taxPercent}
-                            error={taxError}
+                            error={errors.taxPercent}
                             onChange={(taxPercent) => setForm((f) => ({ ...f, taxPercent }))}
                         />
                     </div>
                 </Section>
 
-                <Section title="متن فاکتور" text="شرایط فروش در ستون کناری PDF چاپ می‌شود. هر خط یک مورد است.">
+                <Section
+                    title="اطلاعات پرداخت"
+                    text="هر کدام را پر کنید، زیر مجموع کل در PDF چاپ می‌شود تا مشتری بتواند پرداخت کند."
+                >
+                    <div className="flex gap-4">
+                        <Input className="flex-1 min-w-0" id="accountOwner" label="به نام" value={form.accountOwner} onChange={set("accountOwner")} />
+                        <Input className="flex-1 min-w-0" id="bankName" label="بانک" value={form.bankName} onChange={set("bankName")} />
+                    </div>
+                    <Input
+                        id="cardNumber"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        ltr
+                        label="شماره کارت"
+                        value={form.cardNumber}
+                        error={errors.cardNumber}
+                        onChange={set("cardNumber")}
+                        onBlur={() => setForm((f) => ({ ...f, cardNumber: formatCard(f.cardNumber) }))}
+                    />
+                    <Input id="accountNumber" autoComplete="off" ltr label="شماره حساب" value={form.accountNumber} onChange={set("accountNumber")} />
+                    <Input
+                        id="sheba"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        ltr
+                        label="شماره شبا"
+                        placeholder="IR"
+                        value={form.sheba}
+                        error={errors.sheba}
+                        onChange={set("sheba")}
+                        onBlur={() => setForm((f) => ({ ...f, sheba: formatSheba(f.sheba) }))}
+                    />
+                </Section>
+
+                <Section title="متن فاکتور" text="متن تشکر زیر مجموع کل و شرایط فروش در ستون کناری PDF چاپ می‌شود. هر خط یک مورد است.">
+                    <TextArea id="thanks" rows={2} label="متن زیر مجموع کل" value={form.thanks} onChange={set("thanks")} />
                     <TextArea id="terms" rows={6} label="شرایط فروش" value={form.terms} onChange={set("terms")} />
                     {form.terms !== DEFAULT_SETTINGS.terms && (
                         <button

@@ -1,7 +1,7 @@
 import { Text, View } from "@react-pdf/renderer";
 import { numberToWords, parseNumber } from "../../lib/digits";
 import { itemTotal } from "../../lib/invoice";
-import { EXTRA_LINE_HEIGHT, ROW_HEIGHT } from "../../lib/pagination";
+import { EXTRA_LINE_HEIGHT, PAYMENT_LINE_HEIGHT, ROW_HEIGHT } from "../../lib/pagination";
 import RTLText from "./components/rtl_text";
 
 const format = (value) => (value ? value.toLocaleString("en-US") : "—");
@@ -24,6 +24,28 @@ const ExtraLine = ({ label, value }) => (
     </View>
 );
 
+const PaymentLine = ({ label, value, rtl }) => (
+    <View
+        style={{
+            height: PAYMENT_LINE_HEIGHT,
+            marginRight: "30vw",
+            paddingHorizontal: 30,
+            flexDirection: "row-reverse",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: 10,
+            color: "#6D7C69",
+        }}
+    >
+        <RTLText>{label}</RTLText>
+        {rtl ? (
+            <RTLText style={{ fontWeight: 600 }}>{value}</RTLText>
+        ) : (
+            <Text style={{ fontWeight: 600 }}>{value}</Text>
+        )}
+    </View>
+);
+
 // Clears the sidebar, which this column runs underneath.
 const smallText = {
     marginTop: 4,
@@ -36,7 +58,7 @@ const smallText = {
  * One page of the products table. `rows` holds the products of this page (null
  * for an empty row); `totals` is only given for the last page.
  */
-const Main = ({ rows, firstRow, totals, extraLines, notes, amountInWords }) => {
+const Main = ({ rows, firstRow, totals, extraLines, thanks, payment, notes, amountInWords }) => {
     const list = rows.map((element, index) => {
         const row = firstRow + index;
         const productName = element?.productName;
@@ -289,21 +311,31 @@ const Main = ({ rows, firstRow, totals, extraLines, notes, amountInWords }) => {
                             alignItems: "center",
                         }}
                     >
-                        <Text
-                            style={{
-                                display: "flex",
-                                direction: "rtl",
-                                textAlign: "right",
-                                justifyContent: "center",
-                                alignItems: "center",
-                                color: "#6D7C69",
-                                fontSize: 12,
-                                marginTop: 8,
-                            }}
-                        >
-                            از اینکه معماریکا را انتخاب کردید متشکریم!
-                        </Text>
+                        {thanks.map((line, index) => (
+                            <Text
+                                key={index}
+                                style={{
+                                    display: "flex",
+                                    direction: "rtl",
+                                    textAlign: "right",
+                                    justifyContent: "center",
+                                    alignItems: "center",
+                                    color: "#6D7C69",
+                                    fontSize: 12,
+                                    marginTop: index ? 2 : 8,
+                                }}
+                            >
+                                {line}
+                            </Text>
+                        ))}
                     </View>
+                    {payment.length ? (
+                        <View style={{ marginTop: 8 }}>
+                            {payment.map((line) => (
+                                <PaymentLine key={line.label} {...line} />
+                            ))}
+                        </View>
+                    ) : null}
                     {amountInWords ? (
                         <RTLText style={{ ...smallText, fontSize: 9 }}>
                             {`${numberToWords(totals.total)} تومان`}

@@ -1,6 +1,7 @@
 // All sizes are in PDF points and describe the "modern" template on A4.
 export const ROW_HEIGHT = 40;
 export const EXTRA_LINE_HEIGHT = 18;
+export const PAYMENT_LINE_HEIGHT = 16;
 const TEXT_LINE_HEIGHT = 16;
 const MIN_ROWS = 7;
 
