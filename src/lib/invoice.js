@@ -1,7 +1,26 @@
 import { cleanNumber, parseNumber, toEnglishDigits } from "./digits";
 import { formatJalali, parseJalali, todayJalali } from "./jalali";
 
-export const UNITS = ["مترمربع", "عدد", "متر طول", "شاخه"];
+// The first one is the default of a new product.
+export const UNITS = [
+    "مترمربع",
+    "عدد",
+    "متر طول",
+    "شاخه",
+    "مترمکعب",
+    "ورق",
+    "بسته",
+    "کارتن",
+    "پالت",
+    "رول",
+    "دست",
+    "جفت",
+    "کیلوگرم",
+    "لیتر",
+    "گالن",
+    "ساعت",
+    "روز",
+];
 export const GENDERS = ["آقا", "خانم", "هیچکدام"];
 export const STATUSES = {
     pending: "در انتظار",
